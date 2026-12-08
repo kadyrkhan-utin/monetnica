@@ -21,3 +21,6 @@ logic-test/out/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Исключение: APK для обновления по воздуху публикуется в apk/ (см. tools/publish_update.py)
+!apk/*.apk

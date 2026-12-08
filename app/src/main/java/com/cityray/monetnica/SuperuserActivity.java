@@ -159,11 +159,16 @@ public class SuperuserActivity extends Activity {
 
         box.addView(Ui.divider(this));
         box.addView(Ui.h2(this, "Обновления"));
-        box.addView(Ui.muted(this, "Адрес файла-описания обновлений (JSON). Пусто — проверка выключена."));
-        box.addView(Ui.row(this, "Сейчас", store.settings.updateUrl.isEmpty()
-                ? "не задан" : store.settings.updateUrl));
+        box.addView(Ui.muted(this, "Адрес файла-описания обновлений (JSON). По умолчанию — репозиторий программы."));
+        box.addView(Ui.row(this, "Сейчас", Updater.url(this)));
         Button upd = Ui.ghost(this, "Изменить адрес обновлений", v -> updateUrlDialog());
         Ui.addButton(box, upd);
+        Button reset = Ui.ghost(this, "Вернуть адрес репозитория", v -> {
+            store.settings.updateUrl = "";
+            store.save();
+            render();
+        });
+        Ui.addButton(box, reset);
 
         Button pin = Ui.ghost(this, "Сменить PIN", v -> changePin());
         Ui.addButton(box, pin);

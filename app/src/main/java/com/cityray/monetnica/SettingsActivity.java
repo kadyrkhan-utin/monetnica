@@ -68,9 +68,12 @@ public class SettingsActivity extends Activity {
         LinearLayout c = Ui.card(this);
         c.addView(Ui.h2(this, "Обновления"));
         c.addView(Ui.row(this, "Установлено", "Монетница " + Updater.currentName(this)));
-        String url = store.settings.updateUrl == null ? "" : store.settings.updateUrl;
-        c.addView(Ui.row(this, "Адрес обновлений", url.isEmpty() ? "не задан" : url));
-        c.addView(Ui.muted(this, "Адрес задаёт суперпользователь: «О программе» → 7 нажатий по версии → PIN."));
+        String url = store.settings.updateUrl == null ? "" : store.settings.updateUrl.trim();
+        c.addView(Ui.row(this, "Адрес обновлений",
+                url.isEmpty() ? "репозиторий программы" : url));
+        c.addView(Ui.muted(this, url.isEmpty()
+                ? Updater.DEFAULT_URL
+                : "Свой адрес; очистите в служебном разделе, чтобы вернуть адрес репозитория."));
 
         Button check = Ui.ghost(this, "Проверить обновление", v -> checkUpdate());
         Ui.addButton(c, check);
@@ -884,14 +887,14 @@ public class SettingsActivity extends Activity {
     private void about() {
         LinearLayout c = Ui.card(this);
         c.addView(Ui.h2(this, "О программе"));
-        c.addView(Ui.body(this, "Монетница 0.4"));
+        c.addView(Ui.body(this, "Монетница 0.5"));
         c.addView(Ui.muted(this, "Учёт смены таксиста: наличные по номиналам, Kaspi, Яндекс Про "
                 + "с разбором удержаний, расходы по категориям, одометр и чистая прибыль."));
         c.addView(Ui.muted(this, "Данные хранятся только на этом устройстве. "
                 + "Облачная синхронизация и рейтинги — в следующей версии."));
         c.addView(Ui.muted(this, "Продукт сообщества «10kz — Профсоюз Водителей Такси»."));
 
-        Button ver = Ui.link(this, "Версия 0.4 · нажмите 7 раз для служебного входа", v -> {
+        Button ver = Ui.link(this, "Версия 0.5 · нажмите 7 раз для служебного входа", v -> {
             aboutTaps++;
             if (aboutTaps >= 7) {
                 aboutTaps = 0;

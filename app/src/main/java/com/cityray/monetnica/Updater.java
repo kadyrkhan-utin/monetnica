@@ -32,6 +32,13 @@ import java.security.MessageDigest;
  */
 final class Updater {
 
+    /**
+     * Адрес файла обновлений по умолчанию — репозиторий программы.
+     * Пользователю ничего настраивать не нужно; суперпользователь может переопределить адрес.
+     */
+    static final String DEFAULT_URL =
+            "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/update.json";
+
     private Updater() {
     }
 
@@ -68,15 +75,21 @@ final class Updater {
         }
     }
 
-    static boolean hasUrl(Context c) {
+    /** Действующий адрес: свой из настроек, иначе адрес репозитория. */
+    static String url(Context c) {
         String u = Store.get(c).settings.updateUrl;
-        return u != null && !u.trim().isEmpty();
+        return u == null || u.trim().isEmpty() ? DEFAULT_URL : u.trim();
+    }
+
+    static boolean hasUrl(Context c) {
+        String u = url(c);
+        return u != null && !u.isEmpty();
     }
 
     // ---------- проверка ----------
 
     static void check(final Context ctx, final Callback cb) {
-        final String url = Store.get(ctx).settings.updateUrl;
+        final String url = url(ctx);
         if (url == null || url.trim().isEmpty()) {
             cb.fail("");
             return;
@@ -84,7 +97,7 @@ final class Updater {
         new Thread(() -> {
             HttpURLConnection conn = null;
             try {
-                conn = (HttpURLConnection) new URL(url.trim()).openConnection();
+                conn = (HttpURLConnection) new URL(url).openConnection();
                 conn.setConnectTimeout(8000);
                 conn.setReadTimeout(8000);
                 conn.setRequestProperty("Accept", "application/json");
