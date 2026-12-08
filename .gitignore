@@ -1,0 +1,23 @@
+# Сборка Android
+build/
+.gradle/
+local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Ключи подписи: в git не попадают никогда
+keystore.properties
+*.jks
+*.keystore
+
+# Отчёты тестов логики
+logic-test/out/
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,336 @@
+package com.cityray.monetnica;
+
+import java.util.ArrayList;
+
+/**
+ * Проверка расчётов без телефона: те же классы, что в APK, запускаются на JVM.
+ * Запуск: powershell -NoProfile -ExecutionPolicy Bypass -File logic-test\run.ps1
+ */
+public class LogicTest {
+
+    private static int failed = 0;
+    private static int passed = 0;
+
+    public static void main(String[] args) throws Exception {
+        testCash();
+        testShift();
+        testCommission();
+        testPerKm();
+        testAggregator();
+        testAggregatorWithdraw();
+        testConsumption();
+        testPeriodConsumption();
+        testJsonRoundTrip();
+
+        System.out.println();
+        System.out.println("ПРОЙДЕНО: " + passed + ", ПРОВАЛЕНО: " + failed);
+        if (failed > 0) System.exit(1);
+    }
+
+    private static void eq(String name, double expected, double actual) {
+        if (Math.abs(expected - actual) < 0.05) {
+            passed++;
+            return;
+        }
+        failed++;
+        System.out.println("ПРОВАЛ: " + name + " — ждали " + expected + ", получили " + actual);
+    }
+
+    private static void eq(String name, String expected, String actual) {
+        if (expected.equals(actual)) {
+            passed++;
+            return;
+        }
+        failed++;
+        System.out.println("ПРОВАЛ: " + name + " — ждали «" + expected + "», получили «" + actual + "»");
+    }
+
+    private static void ok(String name, boolean cond) {
+        if (cond) {
+            passed++;
+            return;
+        }
+        failed++;
+        System.out.println("ПРОВАЛ: " + name);
+    }
+
+    private static Expense exp(String name, String cat, double amount, String src, boolean perKm) {
+        Expense e = new Expense();
+        e.name = name;
+        e.category = cat;
+        e.amount = amount;
+        e.source = src;
+        e.dependsOnDistance = perKm;
+        return e;
+    }
+
+    // ---------- наличность ----------
+
+    private static void testCash() {
+        java.util.LinkedHashMap<Integer, Integer> m = new java.util.LinkedHashMap<>();
+        m.put(10000, 2);
+        m.put(5000, 1);
+        m.put(500, 3);
+        m.put(100, 4);
+        eq("наличность по номиналам", 26900, Calc.cashSum(m));
+        eq("пустая наличность", 0, Calc.cashSum(new java.util.LinkedHashMap<Integer, Integer>()));
+        eq("null наличность", 0, Calc.cashSum(null));
+    }
+
+    // ---------- итог смены ----------
+
+    private static Shift baseShift() {
+        Shift s = new Shift();
+        s.odoStart = 1000;
+        s.odoEnd = 1300;
+        s.cashStart.put(10000, 2);              // 20 000
+        s.cashEnd.put(10000, 3);
+        s.cashEnd.put(5000, 1);                 // 35 000
+        s.expenses.add(exp("Аренда", C.CAR, 5000, C.CASH, false));
+        s.expenses.add(exp("Мойка", C.CAR, 1000, C.CARD, false));
+        s.expenses.add(exp("Штраф", C.FINE, 30000, C.CASH, false));
+        s.kaspi = 5000;
+        s.aggGross = 10000;
+        s.closed = true;
+        return s;
+    }
+
+    private static void testShift() {
+        Settings st = Store.defaults();
+        st.aggEnabled = false;
+        st.commissionPercent = 20;
+        Calc.Result r = Calc.shift(baseShift(), st);
+
+        eq("начало смены наличными", 20000, r.cashStartSum);
+        eq("конец смены наличными", 35000, r.cashEndSum);
+        eq("наличные расходы", 35000, r.cashCashOut);
+        eq("выручка наличными", 50000, r.cashRevenue);
+        eq("приложение к выплате", 8000, r.appNet);       // 10000 - 20%
+        eq("доход всего", 63000, r.revenue);
+        eq("расходы", 36000, r.expensesTotal);
+        eq("чистая прибыль", 27000, r.profit);
+        eq("пробег", 300, r.distance);
+        eq("штрафы", 30000, r.byCat[2]);
+        eq("автомобиль", 6000, r.byCat[0]);
+        eq("водитель", 0, r.byCat[1]);
+    }
+
+    private static void testCommission() {
+        Settings st = Store.defaults();
+        st.aggEnabled = false;
+        st.commissionPercent = 15;
+        Shift s = baseShift();
+        eq("комиссия 15% от 10000", 1500, Calc.commission(s, st));
+        Calc.Result r = Calc.shift(s, st);
+        eq("к выплате 8500", 8500, r.appNet);
+    }
+
+    private static void testPerKm() {
+        Settings st = Store.defaults();
+        st.aggEnabled = false;
+        st.commissionPercent = 20;
+        Shift s = baseShift();
+        s.expenses.add(exp("ТО", C.CAR, 3000, C.CARD, true));
+        Calc.Result r = Calc.shift(s, st);
+
+        eq("доход на км", 63000.0 / 300, r.revenuePerKm);
+        eq("переменные расходы", 3000, r.variableExpenses);
+        eq("расход на км (факт)", 10, r.variablePerKm);
+
+        st.servicePerKm = 1.5;
+        st.tiresPerKm = 0.5;
+        st.amortPerKm = 3;
+        st.fuels.get(0).price = 250;
+        st.fuels.get(0).normPer100 = 8;
+        eq("норма километра", 1.5 + 0.5 + 3 + 0.08 * 250, Calc.normCostPerKm(st));
+    }
+
+    // ---------- агрегатор ----------
+
+    private static void testAggregator() {
+        Settings st = Store.defaults();
+        Shift s = new Shift();
+        s.aggGross = 530;
+
+        Calc.Agg a = Calc.agg(s, st);
+        // 530 - 10.75% - 1.7% - 2% - 4% = 432.2
+        eq("комиссия сервиса", 530 * 0.1075, a.service);
+        eq("НДС", 530 * 0.017, a.vat);
+        eq("комиссия парка", 530 * 0.02, a.park);
+        eq("соц. платежи", 530 * 0.04, a.social);
+        eq("всего удержано", 530 * 0.1845, a.deductions);
+        eq("к выплате", 432.2, a.netCalc);
+        eq("в доход идёт расчёт", 432.2, a.net);
+
+        // Факт из приложения важнее расчёта
+        s.aggNetFact = 432;
+        Calc.Agg b = Calc.agg(s, st);
+        eq("в доход идёт факт", 432, b.net);
+        eq("расхождение", 432 - 432.2, b.diff);
+
+        // Проверка на заказе 530: доход 432
+        eq("заказ 530 даёт 432", 432, Math.round(a.netCalc));
+    }
+
+    private static void testAggregatorWithdraw() {
+        Settings st = Store.defaults();
+        Shift s = new Shift();
+        s.aggGross = 4337;
+        s.aggWithdrawn = 4135;
+        s.aggBalanceEnd = 202;
+
+        Calc.Agg a = Calc.agg(s, st);
+        eq("комиссия за вывод 1.1%", 4135 * 0.011, a.withdrawFee);
+        eq("поступит на карту", 4135 - 4135 * 0.011, a.payout);
+
+        Shift s2 = baseShift();
+        s2.aggWithdrawn = 1000;
+        Calc.Result r = Calc.shift(s2, st);
+        ok("комиссия за вывод входит в расходы", r.expensesTotal >= 36000 + 11);
+    }
+
+    // ---------- топливо ----------
+
+    private static void testConsumption() {
+        Shift s = baseShift();
+        s.id = "shift-1";
+        s.odoStart = 1000;
+        s.odoEnd = 1300;
+
+        ArrayList<FuelEntry> all = new ArrayList<>();
+        FuelEntry a = new FuelEntry();
+        a.id = "a";
+        a.at = 1000;
+        a.odometer = 1000;
+        a.liters = 20;
+        a.full = true;
+        a.fuelTypeId = "petrol";
+        all.add(a);
+
+        FuelEntry b = new FuelEntry();
+        b.id = "b";
+        b.at = 2000;
+        b.odometer = 1300;
+        b.liters = 25;
+        b.full = true;
+        b.fuelTypeId = "petrol";
+        b.shiftId = "shift-1";
+        all.add(b);
+
+        Calc.Cons c = Calc.forShift(s, all, "petrol");
+        ok("расход за смену посчитан", c.valid);
+        eq("израсходовано литров", 25, c.liters);
+        eq("расход на 100 км", 25.0 / 300 * 100, c.per100);
+
+        s.odoStart = 1050;
+        ok("нет данных, если смена началась не после полного бака",
+                !Calc.forShift(s, all, "petrol").valid);
+
+        s.odoStart = 1000;
+        b.shiftId = "другая";
+        ok("нет данных без заправки в конце смены", !Calc.forShift(s, all, "petrol").valid);
+    }
+
+    private static void testPeriodConsumption() {
+        ArrayList<FuelEntry> all = new ArrayList<>();
+        FuelEntry a = new FuelEntry();
+        a.at = 1000;
+        a.odometer = 10000;
+        a.liters = 40;
+        a.full = true;
+        a.fuelTypeId = "petrol";
+        FuelEntry b = new FuelEntry();
+        b.at = 2000;
+        b.odometer = 10500;
+        b.liters = 45;
+        b.full = true;
+        b.fuelTypeId = "petrol";
+        all.add(a);
+        all.add(b);
+
+        Calc.Cons c = Calc.forPeriod(all, "petrol", 1000, 2500);
+        ok("расход за период посчитан", c.valid);
+        eq("расход за период", 45.0 / 500 * 100, c.per100);
+    }
+
+    // ---------- файл обмена ----------
+
+    private static void testJsonRoundTrip() throws Exception {
+        Settings st = Store.defaults();
+        st.aggService = 12.5;
+        st.communityUrl = "https://chat.whatsapp.com/test";
+        st.fuelMode = C.FUEL_LAMP;
+        st.uiScale = 1.3f;
+        st.orientation = "landscape";
+        st.notes.clear();
+        st.notes.add(20000);
+        st.notes.add(10000);
+
+        Park p = new Park();
+        p.name = "AltynJol";
+        p.unwithdrawn = 1000;
+        st.parks.add(p);
+
+        Card card = new Card();
+        card.name = "Kaspi Gold";
+        st.cards.add(card);
+
+        Shift s = baseShift();
+        s.id = "s-1";
+        s.parkId = p.id;
+        s.kaspiAvailable = 12345;
+        s.aggWithdrawn = 4090;
+        CardAmount ca = new CardAmount();
+        ca.cardId = card.id;
+        ca.available = 777;
+        s.cardAmounts.add(ca);
+
+        FuelEntry f = new FuelEntry();
+        f.id = "f-1";
+        f.shiftId = "s-1";
+        f.fuelTypeId = st.fuels.get(0).id;
+        f.liters = 32.5;
+        f.price = 245;
+        f.amount = 32.5 * 245;
+        f.odometer = 1300;
+        f.full = true;
+
+        ArrayList<Shift> shifts = new ArrayList<>();
+        shifts.add(s);
+        ArrayList<FuelEntry> fuel = new ArrayList<>();
+        fuel.add(f);
+
+        String text = Store.encode(st, shifts, fuel).toString(2);
+        ok("файл содержит смену", text.contains("\"s-1\""));
+        ok("файл содержит кириллицу без экранирования", text.contains("Аренда"));
+
+        Store.Data d = Store.decode(text);
+        eq("смен после чтения", 1, d.shifts.size());
+        eq("заправок после чтения", 1, d.fuel.size());
+        eq("комиссия сервиса сохранилась", 12.5, d.settings.aggService);
+        eq("ссылка сохранилась", "https://chat.whatsapp.com/test", d.settings.communityUrl);
+        eq("масштаб сохранился", 1.3, d.settings.uiScale);
+        eq("ориентация сохранилась", "landscape", d.settings.orientation);
+        eq("купюры сохранились", 2, d.settings.notes.size());
+        eq("парков", 2, d.settings.parks.size());
+        eq("не выведено у второго парка", 1000, d.settings.parks.get(1).unwithdrawn);
+        eq("карт", 1, d.settings.cards.size());
+        ok("ссылки сообщества есть", d.settings.links.size() >= 4);
+
+        Shift s2 = d.shifts.get(0);
+        eq("одометр начала", 1000, s2.odoStart);
+        eq("наличные конца", 35000, Calc.cashSum(s2.cashEnd));
+        eq("kaspi доступно", 12345, s2.kaspiAvailable);
+        eq("выведено с баланса", 4090, s2.aggWithdrawn);
+        eq("остаток на карте", 777, s2.cardAmounts.get(0).available);
+        eq("парк сохранён", p.id, s2.parkId);
+
+        Settings st2 = d.settings;
+        st2.aggEnabled = false;
+        st2.commissionPercent = 20;
+        st.aggEnabled = false;
+        st.commissionPercent = 20;
+        eq("прибыль до записи и после чтения",
+                Calc.shift(s, st).profit, Calc.shift(s2, st2).profit);
+    }
+}

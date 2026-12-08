@@ -1,0 +1,6 @@
+// Корневой build: единственный плагин — Android Gradle Plugin.
+// AGP 8.7.3 + Gradle 8.9 + JDK 17: нужен compileSdk/targetSdk 35, иначе Android 13+
+// показывает предупреждение Play Защиты «приложение собрано для старой версии Android».
+plugins {
+    id 'com.android.application' version '8.7.3' apply false
+}

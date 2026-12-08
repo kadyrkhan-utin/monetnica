@@ -1,0 +1,318 @@
+package com.cityray.monetnica;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Все расчёты программы в одном месте. Экраны только показывают — так цифры
+ * можно проверить отдельно от интерфейса.
+ */
+final class Calc {
+
+    private Calc() {
+    }
+
+    // ---------- наличность ----------
+
+    static double cashSum(Map<Integer, Integer> m) {
+        if (m == null) return 0;
+        double sum = 0;
+        for (Map.Entry<Integer, Integer> e : m.entrySet()) {
+            int count = e.getValue() == null ? 0 : e.getValue();
+            if (count > 0) sum += e.getKey() * (double) count;
+        }
+        return sum;
+    }
+
+    static int cashCount(Map<Integer, Integer> m) {
+        if (m == null) return 0;
+        int n = 0;
+        for (Map.Entry<Integer, Integer> e : m.entrySet()) {
+            int count = e.getValue() == null ? 0 : e.getValue();
+            if (count > 0) n += count;
+        }
+        return n;
+    }
+
+    // ---------- расходы ----------
+
+    static double expensesSum(Shift s) {
+        double v = 0;
+        for (Expense e : s.expenses) v += e.amount;
+        return v;
+    }
+
+    static double expensesCash(Shift s) {
+        double v = 0;
+        for (Expense e : s.expenses) if (C.CASH.equals(e.source)) v += e.amount;
+        return v;
+    }
+
+    static double expensesCard(Shift s) {
+        double v = 0;
+        for (Expense e : s.expenses) if (C.CARD.equals(e.source)) v += e.amount;
+        return v;
+    }
+
+    static double expensesVariable(Shift s) {
+        double v = 0;
+        for (Expense e : s.expenses) if (e.dependsOnDistance) v += e.amount;
+        return v;
+    }
+
+    /** 0 — автомобиль, 1 — водитель, 2 — штрафы. Удержания агрегатора сюда не входят. */
+    static double[] expensesByCategory(Shift s) {
+        double[] out = new double[3];
+        for (Expense e : s.expenses) {
+            if (C.CAR.equals(e.category)) out[0] += e.amount;
+            else if (C.DRIVER.equals(e.category)) out[1] += e.amount;
+            else if (C.FINE.equals(e.category)) out[2] += e.amount;
+        }
+        return out;
+    }
+
+    /** Старый режим: одна комиссия процентом от начисленного. */
+    static double commission(Shift s, Settings st) {
+        double pct = st == null ? 0 : st.commissionPercent;
+        if (pct <= 0 || s.aggGross <= 0) return 0;
+        return s.aggGross * pct / 100.0;
+    }
+
+    // ---------- агрегатор ----------
+
+    /**
+     * Разбор удержаний агрегатора за смену. Все ставки — проценты от суммы оплаты
+     * пассажиров, поэтому цифры сходятся с чеком заказа.
+     */
+    static final class Agg {
+        boolean enabled;
+        double gross, service, vat, park, social, deductions;
+        double netCalc;   // к выплате по расчёту
+        double netFact;   // «Начислено по заказам» из приложения
+        double net;       // что берём в доход смены
+        double diff;      // факт минус расчёт
+        double withdrawn, withdrawFee, payout;
+        double balanceEnd;
+        String parkName = "";
+
+        boolean hasData() {
+            return gross > 0 || netFact > 0;
+        }
+    }
+
+    static Agg agg(Shift s, Settings st) {
+        Agg a = new Agg();
+        a.enabled = st.aggEnabled;
+        a.gross = s.aggGross;
+        a.balanceEnd = s.aggBalanceEnd;
+
+        a.service = a.gross * st.aggService / 100.0;
+        a.vat = a.gross * st.aggVat / 100.0;
+        a.park = a.gross * st.aggPark / 100.0;
+        a.social = a.gross * st.aggSocial / 100.0;
+        a.deductions = a.service + a.vat + a.park + a.social;
+        a.netCalc = a.gross - a.deductions;
+
+        a.netFact = s.aggNetFact;
+        a.net = a.netFact > 0 ? a.netFact : a.netCalc;
+        a.diff = a.netFact > 0 ? a.netFact - a.netCalc : 0;
+
+        a.withdrawn = s.aggWithdrawn;
+        a.withdrawFee = a.withdrawn * st.aggWithdraw / 100.0;
+        a.payout = a.withdrawn - a.withdrawFee;
+
+        Park p = st.parkById(s.parkId);
+        a.parkName = p == null ? "" : p.name;
+        return a;
+    }
+
+    // ---------- километр ----------
+
+    static double normCostPerKm(Settings st) {
+        double v = st.servicePerKm + st.tiresPerKm + st.amortPerKm;
+        for (FuelType f : st.fuels) {
+            if (f.normPer100 > 0 && f.price > 0) v += f.normPer100 / 100.0 * f.price;
+        }
+        return v;
+    }
+
+    // ---------- итог смены ----------
+
+    static final class Result {
+        double cashStartSum, cashEndSum, cashCashOut, cashRevenue;
+        double kaspi, appNet;
+        double revenue;
+        double expensesOther, expensesTotal;
+        double profit;
+        double distance;
+        double revenuePerKm, variablePerKm, normPerKm, marginPerKm;
+        double variableExpenses;
+        double[] byCat = new double[3];
+        Agg agg = new Agg();
+        boolean hasData;
+    }
+
+    static Result shift(Shift s, Settings st) {
+        Result r = new Result();
+        r.hasData = s != null;
+        if (s == null) return r;
+
+        r.cashStartSum = cashSum(s.cashStart);
+        r.cashEndSum = cashSum(s.cashEnd);
+        r.cashCashOut = expensesCash(s);
+        r.cashRevenue = r.cashEndSum - r.cashStartSum + r.cashCashOut;
+
+        r.kaspi = s.kaspi;
+
+        r.agg = agg(s, st);
+        if (st.aggEnabled) {
+            r.appNet = r.agg.net;
+        } else {
+            r.appNet = s.aggGross - commission(s, st);
+        }
+
+        r.revenue = r.cashRevenue + r.kaspi + r.appNet;
+
+        r.expensesOther = expensesSum(s);
+        // Комиссия за вывод денег с баланса агрегатора — тоже расход смены.
+        double withdrawFee = st.aggEnabled ? r.agg.withdrawFee : 0;
+        r.expensesTotal = r.expensesOther + withdrawFee;
+        r.profit = r.revenue - r.expensesTotal;
+
+        r.distance = Math.max(0, s.odoEnd - s.odoStart);
+        r.byCat = expensesByCategory(s);
+        r.variableExpenses = expensesVariable(s);
+        r.normPerKm = normCostPerKm(st);
+
+        if (r.distance > 0) {
+            r.revenuePerKm = r.revenue / r.distance;
+            r.variablePerKm = r.variableExpenses / r.distance;
+            double base = r.normPerKm > 0 ? r.normPerKm : r.variablePerKm;
+            r.marginPerKm = r.revenuePerKm - base;
+        }
+        return r;
+    }
+
+    // ---------- итог за период ----------
+
+    static final class Period {
+        int shifts;
+        double revenue, expenses, profit, cash, kaspi, appNet, distance;
+        double aggDeductions;
+
+        boolean empty() {
+            return shifts == 0;
+        }
+    }
+
+    static Period period(List<Shift> shifts, Settings st, long from, long to) {
+        Period p = new Period();
+        for (Shift s : shifts) {
+            if (s.startedAt < from || s.startedAt > to) continue;
+            Result r = shift(s, st);
+            p.shifts++;
+            p.revenue += r.revenue;
+            p.expenses += r.expensesTotal;
+            p.profit += r.profit;
+            p.cash += r.cashRevenue;
+            p.kaspi += r.kaspi;
+            p.appNet += r.appNet;
+            p.distance += r.distance;
+            if (st.aggEnabled) p.aggDeductions += r.agg.deductions;
+        }
+        return p;
+    }
+
+    // ---------- расход топлива ----------
+
+    static final class Cons {
+        boolean valid;
+        double liters;
+        double distance;
+        double per100;
+        long fromTime, toTime;
+    }
+
+    private static List<FuelEntry> sorted(List<FuelEntry> all) {
+        ArrayList<FuelEntry> list = new ArrayList<>(all);
+        Collections.sort(list, new Comparator<FuelEntry>() {
+            @Override
+            public int compare(FuelEntry a, FuelEntry b) {
+                return Long.compare(a.at, b.at);
+            }
+        });
+        return list;
+    }
+
+    static Cons forShift(Shift s, List<FuelEntry> all, String typeId) {
+        Cons c = new Cons();
+        if (s == null || typeId == null) return c;
+
+        FuelEntry end = null;
+        for (FuelEntry f : all) {
+            if (!f.shiftId.equals(s.id) || !f.full) continue;
+            if (!f.fuelTypeId.equals(typeId)) continue;
+            if (end == null || f.at > end.at) end = f;
+        }
+        if (end == null) return c;
+
+        FuelEntry start = null;
+        for (FuelEntry f : all) {
+            if (!f.full || !f.fuelTypeId.equals(typeId)) continue;
+            if (f.at >= end.at) continue;
+            if (start == null || f.at > start.at) start = f;
+        }
+        if (start == null) return c;
+        if (Math.abs(start.odometer - s.odoStart) > 1.0) return c;
+        if (end.odometer - start.odometer <= 0.5) return c;
+
+        double liters = 0;
+        for (FuelEntry f : all) {
+            if (!f.fuelTypeId.equals(typeId)) continue;
+            if (f.at > start.at && f.at <= end.at) liters += f.liters;
+        }
+        c.valid = true;
+        c.liters = liters;
+        c.distance = end.odometer - start.odometer;
+        c.per100 = liters / c.distance * 100.0;
+        c.fromTime = start.at;
+        c.toTime = end.at;
+        return c;
+    }
+
+    static Cons forPeriod(List<FuelEntry> all, String typeId, long from, long to) {
+        Cons c = new Cons();
+        if (typeId == null) return c;
+
+        FuelEntry a = null, b = null;
+        for (FuelEntry f : sorted(all)) {
+            if (!f.full || !f.fuelTypeId.equals(typeId)) continue;
+            if (f.at <= from) a = f;
+            if (f.at <= to) b = f;
+        }
+        if (a == null || b == null || b.at <= a.at) return c;
+        if (b.odometer - a.odometer <= 0.5) return c;
+
+        double liters = 0;
+        for (FuelEntry f : all) {
+            if (!f.fuelTypeId.equals(typeId)) continue;
+            if (f.at > a.at && f.at <= b.at) liters += f.liters;
+        }
+        c.valid = true;
+        c.liters = liters;
+        c.distance = b.odometer - a.odometer;
+        c.per100 = liters / c.distance * 100.0;
+        c.fromTime = a.at;
+        c.toTime = b.at;
+        return c;
+    }
+
+    static int countFull(List<FuelEntry> all, String typeId) {
+        int n = 0;
+        for (FuelEntry f : all) if (f.full && f.fuelTypeId.equals(typeId)) n++;
+        return n;
+    }
+}

@@ -1,0 +1,64 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Ключ подписи лежит вне репозитория, путь и пароли — в keystore.properties (в git не попадает).
+def keyProps = new Properties()
+def keyPropsFile = rootProject.file('keystore.properties')
+if (keyPropsFile.exists()) {
+    keyPropsFile.withInputStream { keyProps.load(it) }
+}
+
+android {
+    namespace 'com.cityray.monetnica'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.cityray.monetnica'
+        // 24, а не 28: программа ставится не только на головное устройство с Android 11,
+        // но и на телефоны знакомых водителей, часть которых ещё на Android 7-8.
+        minSdk 24
+        // 35: Play Защита предупреждает, если targetSdk ниже текущего API больше чем на 2 версии
+        // (документация Google: warning-dev-guidance). На Android 11 (ГУ) это ничего не меняет:
+        // targetSdk влияет только на новые системы.
+        targetSdk 35
+        versionCode 4
+        versionName '0.4'
+    }
+
+    signingConfigs {
+        release {
+            if (keyProps.storeFile) {
+                storeFile file(keyProps.storeFile)
+                storePassword keyProps.storePassword
+                keyAlias keyProps.keyAlias
+                keyPassword keyProps.keyPassword
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (keyProps.storeFile) signingConfig signingConfigs.release
+        }
+    }
+
+    lint {
+        abortOnError false
+    }
+
+    // Имя файла сборки: Monetnica-0.4.apk (у debug — Monetnica-0.4-debug.apk).
+    // Так в папке загрузок видно и программу, и версию, и не путаются сборки.
+    applicationVariants.all { variant ->
+        variant.outputs.all { output ->
+            def suffix = variant.buildType.name == "release" ? "" : "-" + variant.buildType.name
+            output.outputFileName = "Monetnica-${variant.versionName}${suffix}.apk"
+        }
+    }
+}

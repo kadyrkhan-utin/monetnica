@@ -1,0 +1,527 @@
+package com.cityray.monetnica;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.UiModeManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.text.InputType;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+/**
+ * Внешний вид: темы, масштаб, два режима (телефон и автомобиль), верхняя панель и нижнее меню.
+ * Размеры — по docs/agent/MOBILE-DESIGN.md: телефон 48 dp / 16 sp, ГУ 76 dp / 24 sp.
+ */
+final class Ui {
+
+    static final int TAB_HOME = 0;
+    static final int TAB_SHIFT = 1;
+    static final int TAB_FUEL = 2;
+    static final int TAB_SETTINGS = 3;
+
+    static int bg, cardBg, textColor, mutedColor, accentColor, onAccent, dangerColor, strokeColor, fieldBg;
+    static boolean dark;
+    static boolean car;
+    static float scale = 1f;
+
+    private Ui() {
+    }
+
+    static int dp(Context c, float v) {
+        return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v * scale,
+                c.getResources().getDisplayMetrics()));
+    }
+
+    /** Размер текста: телефонный или автомобильный, с учётом пользовательского масштаба. */
+    static float text(float phone, float auto) {
+        return (car ? auto : phone) * scale;
+    }
+
+    /** Отступы экрана и карточки: 16 dp телефон, 24 dp ГУ. */
+    static int pad(Context c) {
+        return dp(c, car ? 24 : 16);
+    }
+
+    static int tap(Context c) {
+        return dp(c, car ? 76 : 48);
+    }
+
+    // ---------- тема ----------
+
+    static SharedPreferences prefs(Context c) {
+        return c.getSharedPreferences("ui", Context.MODE_PRIVATE);
+    }
+
+    static String themeName(Context c) {
+        return prefs(c).getString("theme", "system");
+    }
+
+    static void setTheme(Context c, String name) {
+        prefs(c).edit().putString("theme", name).apply();
+    }
+
+    static void applyTheme(Activity a) {
+        Settings st = Store.get(a).settings;
+        scale = st.uiScale <= 0 ? 1f : st.uiScale;
+
+        UiModeManager um = (UiModeManager) a.getSystemService(Context.UI_MODE_SERVICE);
+        car = um != null && um.getCurrentModeType() == Configuration.UI_MODE_TYPE_CAR;
+        if (!car) car = a.getPackageManager().hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE);
+
+        if ("portrait".equals(st.orientation)) {
+            a.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        } else if ("landscape".equals(st.orientation)) {
+            a.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+        } else {
+            a.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        }
+
+        String t = themeName(a);
+        int mode = a.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        dark = "dark".equals(t) || ("system".equals(t) && mode == Configuration.UI_MODE_NIGHT_YES);
+
+        if (dark) {
+            bg = Color.parseColor("#FF121212");
+            cardBg = Color.parseColor("#FF1D1D1D");
+            textColor = Color.parseColor("#FFF2F2F2");
+            mutedColor = Color.parseColor("#FFA0A0A0");
+            accentColor = Color.parseColor("#FF25C08A");
+            onAccent = Color.parseColor("#FF08281C");
+            dangerColor = Color.parseColor("#FFEF5350");
+            strokeColor = Color.parseColor("#FF333333");
+            fieldBg = Color.parseColor("#FF242424");
+        } else {
+            bg = Color.parseColor("#FFF5F5F3");
+            cardBg = Color.parseColor("#FFFFFFFF");
+            textColor = Color.parseColor("#FF161616");
+            mutedColor = Color.parseColor("#FF6B6B6B");
+            accentColor = Color.parseColor("#FF0E7C4A");
+            onAccent = Color.parseColor("#FFFFFFFF");
+            dangerColor = Color.parseColor("#FFC62828");
+            strokeColor = Color.parseColor("#FFE2E2DE");
+            fieldBg = Color.parseColor("#FFFBFBFA");
+        }
+
+        Window w = a.getWindow();
+        w.setStatusBarColor(bg);
+        w.setNavigationBarColor(bg);
+        View decor = w.getDecorView();
+        int flags = decor.getSystemUiVisibility();
+        if (dark) {
+            flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if (Build.VERSION.SDK_INT >= 26) flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        } else {
+            flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if (Build.VERSION.SDK_INT >= 26) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        }
+        decor.setSystemUiVisibility(flags);
+    }
+
+    // ---------- каркас экрана ----------
+
+    static LinearLayout screen(Activity a) {
+        return screen(a, null, -1);
+    }
+
+    static LinearLayout screen(Activity a, String title, int tab) {
+        LinearLayout root = new LinearLayout(a);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(bg);
+
+        if (title != null) root.addView(topBar(a, title, tab < 0));
+
+        ScrollView sv = new ScrollView(a);
+        sv.setFillViewport(true);
+        final LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(pad(a), pad(a), pad(a), pad(a));
+        sv.addView(box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(sv, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        if (tab >= 0) root.addView(bottomBar(a, tab));
+
+        fitSystemBars(a, root);
+        a.setContentView(root);
+        return box;
+    }
+
+    private static View topBar(Activity a, String title, boolean back) {
+        LinearLayout bar = new LinearLayout(a);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setBackgroundColor(cardBg);
+        bar.setPadding(dp(a, 8), dp(a, 6), dp(a, 8), dp(a, 6));
+        bar.setMinimumHeight(dp(a, car ? 76 : 56));
+
+        if (back) {
+            TextView b = new TextView(a);
+            b.setText("←");
+            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, text(26, 32));
+            b.setTextColor(textColor);
+            b.setGravity(Gravity.CENTER);
+            b.setContentDescription("Назад");
+            b.setLayoutParams(new LinearLayout.LayoutParams(tap(a), dp(a, car ? 76 : 48)));
+            b.setOnClickListener(v -> a.finish());
+            bar.addView(b);
+        }
+
+        TextView t = new TextView(a);
+        t.setText(title);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, text(20, 32));
+        t.setTextColor(textColor);
+        t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD);
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        tlp.leftMargin = dp(a, 8);
+        bar.addView(t, tlp);
+
+        View line = new View(a);
+        line.setBackgroundColor(strokeColor);
+        LinearLayout wrap = new LinearLayout(a);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.addView(bar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        wrap.addView(line, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(a, 1)));
+        return wrap;
+    }
+
+    private static View bottomBar(Activity a, int active) {
+        LinearLayout bar = new LinearLayout(a);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setBackgroundColor(cardBg);
+
+        String[] names = {"Главная", "Смена", "Заправки", "Настройки"};
+        for (int i = 0; i < names.length; i++) {
+            final int idx = i;
+            TextView t = new TextView(a);
+            t.setText(names[i]);
+            t.setGravity(Gravity.CENTER);
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, text(15, 24));
+            t.setTypeface(t.getTypeface(), idx == active
+                    ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+            t.setTextColor(idx == active ? accentColor : mutedColor);
+            t.setMinHeight(tap(a));
+            t.setMinWidth(tap(a));
+            t.setPadding(0, dp(a, 12), 0, dp(a, 12));
+            if (idx == active) {
+                GradientDrawable d = new GradientDrawable();
+                d.setColor(Color.TRANSPARENT);
+                d.setStroke(dp(a, 2), accentColor);
+                t.setBackground(d);
+            }
+            t.setOnClickListener(v -> openTab(a, idx));
+            bar.addView(t, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+
+        View line = new View(a);
+        line.setBackgroundColor(strokeColor);
+        LinearLayout wrap = new LinearLayout(a);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.addView(line, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(a, 1)));
+        wrap.addView(bar);
+        return wrap;
+    }
+
+    private static void openTab(Activity a, int tab) {
+        if (tab == TAB_HOME) {
+            if (a instanceof MainActivity) return;
+            start(a, new Intent(a, MainActivity.class));
+            return;
+        }
+        if (tab == TAB_FUEL) {
+            if (a instanceof FuelActivity) return;
+            start(a, new Intent(a, FuelActivity.class));
+            return;
+        }
+        if (tab == TAB_SETTINGS) {
+            if (a instanceof SettingsActivity) return;
+            start(a, new Intent(a, SettingsActivity.class));
+            return;
+        }
+        Shift active = Store.get(a).activeShift();
+        Intent i = new Intent(a, ShiftActivity.class);
+        if (active != null) i.putExtra("shiftId", active.id);
+        if (a instanceof ShiftActivity) {
+            Shift cur = a.getIntent() == null ? null
+                    : Store.get(a).findShift(a.getIntent().getStringExtra("shiftId"));
+            if (active != null && cur != null && cur.id.equals(active.id)) return;
+        }
+        start(a, i);
+    }
+
+    private static void start(Activity a, Intent i) {
+        i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        a.startActivity(i);
+        if (!(a instanceof MainActivity)) a.finish();
+    }
+
+    /**
+     * Android 15 при targetSdk 35 рисует окно под строкой состояния и клавиатурой.
+     * Без этих отступов заголовок уезжает под часы.
+     */
+    private static void fitSystemBars(final Activity a, final LinearLayout root) {
+        if (Build.VERSION.SDK_INT < 30) return;
+        a.getWindow().setDecorFitsSystemWindows(false);
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            android.graphics.Insets bars = insets.getInsets(
+                    android.view.WindowInsets.Type.systemBars()
+                            | android.view.WindowInsets.Type.displayCutout());
+            android.graphics.Insets ime = insets.getInsets(android.view.WindowInsets.Type.ime());
+            root.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
+            return insets;
+        });
+    }
+
+    // ---------- контейнеры ----------
+
+    static GradientDrawable rounded(int fill, int stroke, float radiusDp, Context c) {
+        GradientDrawable d = new GradientDrawable();
+        d.setShape(GradientDrawable.RECTANGLE);
+        d.setColor(fill);
+        d.setCornerRadius(dp(c, radiusDp));
+        if (stroke != 0) d.setStroke(dp(c, 1), stroke);
+        return d;
+    }
+
+    static LinearLayout card(Activity a) {
+        LinearLayout c = new LinearLayout(a);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setPadding(pad(a), dp(a, 14), pad(a), dp(a, 14));
+        c.setBackground(rounded(cardBg, 0, 16, a));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(a, car ? 16 : 12);
+        c.setLayoutParams(lp);
+        return c;
+    }
+
+    static void add(LinearLayout parent, View child) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(parent.getContext(), 8);
+        parent.addView(child, lp);
+    }
+
+    // ---------- текст ----------
+
+    private static TextView tv(Context c, String s, float size, int color, boolean bold) {
+        TextView t = new TextView(c);
+        t.setText(s);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, size);
+        t.setTextColor(color);
+        if (bold) t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD);
+        t.setLineSpacing(dp(c, 2), 1f);
+        return t;
+    }
+
+    static TextView title(Context c, String s) {
+        return tv(c, s, text(24, 40), textColor, true);
+    }
+
+    static TextView h2(Context c, String s) {
+        return tv(c, s, text(19, 32), textColor, true);
+    }
+
+    static TextView body(Context c, String s) {
+        return tv(c, s, text(16, 24), textColor, false);
+    }
+
+    static TextView muted(Context c, String s) {
+        return tv(c, s, text(14, 24), mutedColor, false);
+    }
+
+    static TextView big(Context c, String s) {
+        return tv(c, s, text(32, 40), textColor, true);
+    }
+
+    static TextView bigAccent(Context c, String s) {
+        return tv(c, s, text(32, 40), accentColor, true);
+    }
+
+    static TextView bigDanger(Context c, String s) {
+        return tv(c, s, text(32, 40), dangerColor, true);
+    }
+
+    static LinearLayout row(Activity a, String label, String value) {
+        return row(a, label, value, textColor);
+    }
+
+    static LinearLayout row(Activity a, String label, String value, int valueColor) {
+        LinearLayout r = new LinearLayout(a);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        TextView l = tv(a, label, text(16, 24), mutedColor, false);
+        TextView v = tv(a, value, text(16, 24), valueColor, true);
+        v.setGravity(Gravity.END);
+        r.addView(l, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        r.addView(v, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        r.setPadding(0, dp(a, 5), 0, dp(a, 5));
+        return r;
+    }
+
+    static View divider(Activity a) {
+        View v = new View(a);
+        v.setBackgroundColor(strokeColor);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(a, 1));
+        lp.topMargin = dp(a, 6);
+        lp.bottomMargin = dp(a, 6);
+        v.setLayoutParams(lp);
+        return v;
+    }
+
+    // ---------- кнопки ----------
+
+    static Button button(Activity a, String text, View.OnClickListener l) {
+        Button b = new Button(a);
+        b.setText(text);
+        b.setAllCaps(false);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, text(17, 24));
+        b.setTextColor(onAccent);
+        b.setBackground(rounded(accentColor, 0, 14, a));
+        b.setPadding(dp(a, 16), dp(a, 12), dp(a, 16), dp(a, 12));
+        b.setMinHeight(tap(a));
+        b.setOnClickListener(l);
+        return b;
+    }
+
+    static Button ghost(Activity a, String text, View.OnClickListener l) {
+        Button b = new Button(a);
+        b.setText(text);
+        b.setAllCaps(false);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, text(17, 24));
+        b.setTextColor(textColor);
+        b.setBackground(rounded(fieldBg, strokeColor, 14, a));
+        b.setPadding(dp(a, 16), dp(a, 12), dp(a, 16), dp(a, 12));
+        b.setMinHeight(tap(a));
+        b.setOnClickListener(l);
+        return b;
+    }
+
+    static Button danger(Activity a, String text, View.OnClickListener l) {
+        Button b = ghost(a, text, l);
+        b.setTextColor(dangerColor);
+        return b;
+    }
+
+    /** Небольшая ссылка-действие. Цель нажатия не меньше 48 dp (ГУ — 76 dp). */
+    static Button link(Activity a, String text, View.OnClickListener l) {
+        Button b = new Button(a);
+        b.setText(text);
+        b.setAllCaps(false);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, text(15, 24));
+        b.setTextColor(accentColor);
+        b.setBackground(null);
+        b.setPadding(dp(a, 8), 0, dp(a, 8), 0);
+        b.setMinHeight(tap(a));
+        b.setMinimumHeight(tap(a));
+        b.setMinWidth(tap(a));
+        b.setOnClickListener(l);
+        return b;
+    }
+
+    static void addButton(LinearLayout box, Button b) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(box.getContext(), 6);
+        lp.bottomMargin = dp(box.getContext(), 6);
+        box.addView(b, lp);
+    }
+
+    static LinearLayout buttonRow(Activity a, Button left, Button right) {
+        LinearLayout r = new LinearLayout(a);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp.rightMargin = dp(a, 8);
+        r.addView(left, lp);
+        r.addView(right, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rl.topMargin = dp(a, 6);
+        rl.bottomMargin = dp(a, 6);
+        r.setLayoutParams(rl);
+        return r;
+    }
+
+    // ---------- поля ввода ----------
+
+    static EditText field(Activity a, String hint, int inputType) {
+        EditText e = new EditText(a);
+        e.setHint(hint);
+        e.setHintTextColor(mutedColor);
+        e.setTextColor(textColor);
+        e.setTextSize(TypedValue.COMPLEX_UNIT_SP, text(18, 24));
+        e.setInputType(inputType);
+        e.setSingleLine(true);
+        e.setBackground(rounded(fieldBg, strokeColor, 12, a));
+        e.setPadding(dp(a, 14), dp(a, 12), dp(a, 14), dp(a, 12));
+        e.setMinHeight(dp(a, car ? 76 : 52));
+        return e;
+    }
+
+    static EditText number(Activity a, String hint) {
+        return field(a, hint, InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+    }
+
+    static EditText text(Activity a, String hint) {
+        return field(a, hint, InputType.TYPE_CLASS_TEXT);
+    }
+
+    // ---------- диалоги ----------
+
+    static AlertDialog.Builder dialog(Activity a) {
+        int theme = dark
+                ? android.R.style.Theme_Material_Dialog_Alert
+                : android.R.style.Theme_Material_Light_Dialog_Alert;
+        return new AlertDialog.Builder(a, theme);
+    }
+
+    static void toast(Context c, String s) {
+        Toast.makeText(c, s, Toast.LENGTH_SHORT).show();
+    }
+
+    static void info(Activity a, String title, String message) {
+        dialog(a)
+                .setTitle(title)
+                .setMessage(message)
+                .setPositiveButton("Понятно", null)
+                .show();
+    }
+
+    static void confirm(Activity a, String title, String message, String ok,
+                        final Runnable action) {
+        dialog(a)
+                .setTitle(title)
+                .setMessage(message)
+                .setNegativeButton("Отмена", null)
+                .setPositiveButton(ok, (d, w) -> action.run())
+                .show();
+    }
+}

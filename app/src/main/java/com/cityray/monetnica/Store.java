@@ -1,0 +1,735 @@
+package com.cityray.monetnica;
+
+import android.content.Context;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+
+/**
+ * Хранилище: один JSON-файл в приватной папке приложения.
+ * Файл же служит форматом обмена между устройствами (экспорт/импорт).
+ */
+final class Store {
+
+    private static final String FILE_NAME = "monetnica.json";
+    private static final int FORMAT = 2;
+
+    private static Store inst;
+
+    Settings settings = new Settings();
+    ArrayList<Shift> shifts = new ArrayList<>();
+    ArrayList<FuelEntry> fuel = new ArrayList<>();
+
+    private final File file;
+
+    private Store(Context ctx) {
+        file = new File(ctx.getApplicationContext().getFilesDir(), FILE_NAME);
+        load();
+    }
+
+    static Store get(Context ctx) {
+        if (inst == null) inst = new Store(ctx);
+        return inst;
+    }
+
+    File file() {
+        return file;
+    }
+
+    // ---------- чтение и запись ----------
+
+    void load() {
+        settings = defaults();
+        shifts = new ArrayList<>();
+        fuel = new ArrayList<>();
+        if (!file.exists()) return;
+        try {
+            Data d = decode(readFile(file));
+            settings = d.settings;
+            shifts = d.shifts;
+            fuel = d.fuel;
+        } catch (Exception e) {
+            // Битый файл не должен съедать данные молча: откладываем копию и работаем с пустыми.
+            try {
+                file.renameTo(new File(file.getParentFile(), FILE_NAME + ".broken"));
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    void save() {
+        try {
+            String json = toJson().toString(2);
+            File tmp = new File(file.getParentFile(), FILE_NAME + ".tmp");
+            FileOutputStream fos = new FileOutputStream(tmp);
+            OutputStreamWriter w = new OutputStreamWriter(fos, StandardCharsets.UTF_8);
+            w.write(json);
+            w.flush();
+            w.close();
+            fos.close();
+            if (file.exists() && !file.delete()) {
+                writeDirect(json);
+                return;
+            }
+            if (!tmp.renameTo(file)) writeDirect(json);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void writeDirect(String json) {
+        try {
+            FileOutputStream fos = new FileOutputStream(file);
+            OutputStreamWriter w = new OutputStreamWriter(fos, StandardCharsets.UTF_8);
+            w.write(json);
+            w.flush();
+            w.close();
+            fos.close();
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static String readFile(File f) throws Exception {
+        FileInputStream in = new FileInputStream(f);
+        BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+        StringBuilder sb = new StringBuilder();
+        String line;
+        while ((line = r.readLine()) != null) sb.append(line).append('\n');
+        r.close();
+        return sb.toString();
+    }
+
+    // ---------- выборки ----------
+
+    Shift activeShift() {
+        Shift best = null;
+        for (Shift s : shifts) {
+            if (!s.closed && (best == null || s.startedAt > best.startedAt)) best = s;
+        }
+        return best;
+    }
+
+    Shift findShift(String id) {
+        for (Shift s : shifts) if (s.id.equals(id)) return s;
+        return null;
+    }
+
+    Shift lastClosedShift() {
+        Shift best = null;
+        for (Shift s : shifts) {
+            if (!s.closed) continue;
+            if (best == null || s.startedAt > best.startedAt) best = s;
+        }
+        return best;
+    }
+
+    ArrayList<FuelEntry> fuelForShift(String shiftId) {
+        ArrayList<FuelEntry> out = new ArrayList<>();
+        for (FuelEntry f : fuel) if (f.shiftId.equals(shiftId)) out.add(f);
+        return out;
+    }
+
+    void deleteShift(String id) {
+        Shift s = findShift(id);
+        if (s != null) shifts.remove(s);
+        for (int i = fuel.size() - 1; i >= 0; i--) {
+            if (fuel.get(i).shiftId.equals(id)) fuel.remove(i);
+        }
+        save();
+    }
+
+    // ---------- умолчания ----------
+
+    static Settings defaults() {
+        Settings s = new Settings();
+
+        // Купюры: 200 тенге — монета, поэтому её здесь нет.
+        s.notes.add(20000);
+        s.notes.add(10000);
+        s.notes.add(5000);
+        s.notes.add(2000);
+        s.notes.add(1000);
+        s.notes.add(500);
+
+        s.coins.add(200);
+        s.coins.add(100);
+        s.coins.add(50);
+        s.coins.add(20);
+        s.coins.add(10);
+        s.coins.add(5);
+        s.coins.add(2);
+        s.coins.add(1);
+
+        ExpenseItem fuelItem = new ExpenseItem();
+        fuelItem.name = "Топливо";
+        fuelItem.category = C.CAR;
+        fuelItem.source = C.CASH;
+        fuelItem.dependsOnDistance = true;
+        fuelItem.system = true;
+        s.items.add(fuelItem);
+
+        s.items.add(item("Аренда автомобиля", C.CAR, 0, C.CASH, true, false));
+        s.items.add(item("План службе", C.DRIVER, 0, C.CASH, true, false));
+        s.items.add(item("Мойка", C.CAR, 0, C.CASH, false, false));
+        s.items.add(item("ТО и ремонт", C.CAR, 0, C.CARD, false, true));
+        s.items.add(item("Шины", C.CAR, 0, C.CARD, false, true));
+        s.items.add(item("Связь и интернет", C.DRIVER, 0, C.CASH, true, false));
+        s.items.add(item("Питание", C.DRIVER, 0, C.CASH, false, false));
+        s.items.add(item("Штраф", C.FINE, 0, C.CASH, false, false));
+
+        FuelType petrol = new FuelType();
+        petrol.name = "Бензин";
+        petrol.unit = "л";
+        s.fuels.add(petrol);
+
+        Park park = new Park();
+        park.name = "Мой таксопарк";
+        s.parks.add(park);
+
+        s.links.add(link(C.L_WHATSAPP, "Сообщество 10kz в WhatsApp",
+                "https://chat.whatsapp.com/Lvn2Jm038IO5NBtGnk2N0F", true));
+        s.links.add(link(C.L_TELEGRAM, "Канал 10kz в Telegram", "", true));
+        s.links.add(link(C.L_INSTAGRAM, "10kz в Instagram", "", true));
+        s.links.add(link(C.L_YOUTUBE, "10kz на YouTube", "", true));
+
+        return s;
+    }
+
+    private static Link link(String kind, String title, String url, boolean visible) {
+        Link l = new Link();
+        l.kind = kind;
+        l.title = title;
+        l.url = url;
+        l.builtIn = true;
+        l.visible = visible;
+        return l;
+    }
+
+    private static ExpenseItem item(String name, String cat, double def, String src,
+                                    boolean everyShift, boolean perKm) {
+        ExpenseItem i = new ExpenseItem();
+        i.name = name;
+        i.category = cat;
+        i.defaultAmount = def;
+        i.source = src;
+        i.everyShift = everyShift;
+        i.dependsOnDistance = perKm;
+        return i;
+    }
+
+    // ---------- JSON ----------
+
+    static class Data {
+        Settings settings = defaults();
+        ArrayList<Shift> shifts = new ArrayList<>();
+        ArrayList<FuelEntry> fuel = new ArrayList<>();
+    }
+
+    JSONObject toJson() {
+        return encode(settings, shifts, fuel);
+    }
+
+    static JSONObject encode(Settings settings, List<Shift> shifts, List<FuelEntry> fuel) {
+        try {
+            JSONObject root = new JSONObject();
+            root.put("format", FORMAT);
+            root.put("app", "Монетница");
+            root.put("savedAt", System.currentTimeMillis());
+            root.put("settings", settingsToJson(settings));
+            JSONArray sa = new JSONArray();
+            for (Shift s : shifts) sa.put(shiftToJson(s));
+            root.put("shifts", sa);
+            JSONArray fa = new JSONArray();
+            for (FuelEntry f : fuel) fa.put(fuelToJson(f));
+            root.put("fuel", fa);
+            return root;
+        } catch (Exception e) {
+            return new JSONObject();
+        }
+    }
+
+    static Data decode(String text) throws Exception {
+        JSONObject root = new JSONObject(text);
+        Data d = new Data();
+        if (root.has("settings")) d.settings = settingsFrom(root.getJSONObject("settings"));
+        JSONArray sa = root.optJSONArray("shifts");
+        if (sa != null) {
+            for (int i = 0; i < sa.length(); i++) d.shifts.add(shiftFrom(sa.getJSONObject(i)));
+        }
+        JSONArray fa = root.optJSONArray("fuel");
+        if (fa != null) {
+            for (int i = 0; i < fa.length(); i++) d.fuel.add(fuelFrom(fa.getJSONObject(i)));
+        }
+        return d;
+    }
+
+    String exportText() {
+        try {
+            return toJson().toString(2);
+        } catch (Exception e) {
+            return toJson().toString();
+        }
+    }
+
+    private static JSONObject settingsToJson(Settings s) throws Exception {
+        JSONObject o = new JSONObject();
+        o.put("aggEnabled", s.aggEnabled);
+        o.put("aggName", s.aggName);
+        o.put("aggService", s.aggService);
+        o.put("aggVat", s.aggVat);
+        o.put("aggPark", s.aggPark);
+        o.put("aggSocial", s.aggSocial);
+        o.put("aggWithdraw", s.aggWithdraw);
+        o.put("commissionPercent", s.commissionPercent);
+        o.put("communityUrl", s.communityUrl);
+        o.put("superPin", s.superPin);
+        o.put("updateUrl", s.updateUrl);
+        o.put("fuelMode", s.fuelMode);
+        o.put("showConsumption", s.showConsumption);
+        o.put("showCostPerKm", s.showCostPerKm);
+        o.put("servicePerKm", s.servicePerKm);
+        o.put("tiresPerKm", s.tiresPerKm);
+        o.put("amortPerKm", s.amortPerKm);
+        o.put("uiScale", s.uiScale);
+        o.put("orientation", s.orientation);
+        o.put("notes", new JSONArray(s.notes));
+        o.put("coins", new JSONArray(s.coins));
+
+        JSONArray items = new JSONArray();
+        for (ExpenseItem i : s.items) {
+            JSONObject io = new JSONObject();
+            io.put("id", i.id);
+            io.put("name", i.name);
+            io.put("category", i.category);
+            io.put("defaultAmount", i.defaultAmount);
+            io.put("source", i.source);
+            io.put("everyShift", i.everyShift);
+            io.put("dependsOnDistance", i.dependsOnDistance);
+            io.put("system", i.system);
+            items.put(io);
+        }
+        o.put("items", items);
+
+        JSONArray fuels = new JSONArray();
+        for (FuelType f : s.fuels) {
+            JSONObject fo = new JSONObject();
+            fo.put("id", f.id);
+            fo.put("name", f.name);
+            fo.put("unit", f.unit);
+            fo.put("price", f.price);
+            fo.put("normPer100", f.normPer100);
+            fuels.put(fo);
+        }
+        o.put("fuels", fuels);
+
+        JSONArray parks = new JSONArray();
+        for (Park p : s.parks) {
+            JSONObject po = new JSONObject();
+            po.put("id", p.id);
+            po.put("name", p.name);
+            po.put("active", p.active);
+            po.put("unwithdrawn", p.unwithdrawn);
+            parks.put(po);
+        }
+        o.put("parks", parks);
+
+        JSONArray cards = new JSONArray();
+        for (Card c : s.cards) {
+            JSONObject co = new JSONObject();
+            co.put("id", c.id);
+            co.put("name", c.name);
+            co.put("enabled", c.enabled);
+            cards.put(co);
+        }
+        o.put("cards", cards);
+
+        JSONArray links = new JSONArray();
+        for (Link l : s.links) {
+            JSONObject lo = new JSONObject();
+            lo.put("id", l.id);
+            lo.put("kind", l.kind);
+            lo.put("title", l.title);
+            lo.put("url", l.url);
+            lo.put("builtIn", l.builtIn);
+            lo.put("visible", l.visible);
+            links.put(lo);
+        }
+        o.put("links", links);
+        return o;
+    }
+
+    static Settings settingsFrom(JSONObject o) {
+        Settings s = defaults();
+        s.aggEnabled = o.optBoolean("aggEnabled", true);
+        s.aggName = o.optString("aggName", "Яндекс Про");
+        s.aggService = o.optDouble("aggService", s.aggService);
+        s.aggVat = o.optDouble("aggVat", s.aggVat);
+        s.aggPark = o.optDouble("aggPark", s.aggPark);
+        s.aggSocial = o.optDouble("aggSocial", s.aggSocial);
+        s.aggWithdraw = o.optDouble("aggWithdraw", s.aggWithdraw);
+        s.commissionPercent = o.optDouble("commissionPercent", 0);
+        s.communityUrl = o.optString("communityUrl", "");
+        s.superPin = o.optString("superPin", "");
+        s.updateUrl = o.optString("updateUrl", "");
+        s.fuelMode = o.optString("fuelMode", C.FUEL_FULL);
+        s.showConsumption = o.optBoolean("showConsumption", true);
+        s.showCostPerKm = o.optBoolean("showCostPerKm", true);
+        s.servicePerKm = o.optDouble("servicePerKm", 0);
+        s.tiresPerKm = o.optDouble("tiresPerKm", 0);
+        s.amortPerKm = o.optDouble("amortPerKm", 0);
+        s.uiScale = (float) o.optDouble("uiScale", 1);
+        s.orientation = o.optString("orientation", "auto");
+
+        ArrayList<Integer> notes = intList(o.optJSONArray("notes"));
+        if (!notes.isEmpty()) s.notes = notes;
+        ArrayList<Integer> coins = intList(o.optJSONArray("coins"));
+        if (!coins.isEmpty()) s.coins = coins;
+
+        JSONArray items = o.optJSONArray("items");
+        if (items != null) {
+            ArrayList<ExpenseItem> list = new ArrayList<>();
+            for (int i = 0; i < items.length(); i++) {
+                JSONObject io = items.optJSONObject(i);
+                if (io == null) continue;
+                ExpenseItem it = new ExpenseItem();
+                it.id = io.optString("id", C.uid());
+                it.name = io.optString("name", "");
+                it.category = io.optString("category", C.CAR);
+                it.defaultAmount = io.optDouble("defaultAmount", 0);
+                it.source = io.optString("source", C.CASH);
+                it.everyShift = io.optBoolean("everyShift", false);
+                it.dependsOnDistance = io.optBoolean("dependsOnDistance", false);
+                it.system = io.optBoolean("system", false);
+                list.add(it);
+            }
+            if (!list.isEmpty()) s.items = list;
+        }
+        boolean hasFuel = false;
+        for (ExpenseItem i : s.items) if (i.system) hasFuel = true;
+        if (!hasFuel) {
+            ExpenseItem fuelItem = new ExpenseItem();
+            fuelItem.name = "Топливо";
+            fuelItem.category = C.CAR;
+            fuelItem.dependsOnDistance = true;
+            fuelItem.system = true;
+            s.items.add(0, fuelItem);
+        }
+
+        JSONArray fuels = o.optJSONArray("fuels");
+        if (fuels != null) {
+            ArrayList<FuelType> list = new ArrayList<>();
+            for (int i = 0; i < fuels.length(); i++) {
+                JSONObject fo = fuels.optJSONObject(i);
+                if (fo == null) continue;
+                FuelType f = new FuelType();
+                f.id = fo.optString("id", C.uid());
+                f.name = fo.optString("name", "Топливо");
+                f.unit = fo.optString("unit", "л");
+                f.price = fo.optDouble("price", 0);
+                f.normPer100 = fo.optDouble("normPer100", 0);
+                list.add(f);
+            }
+            if (!list.isEmpty()) s.fuels = list;
+        }
+
+        JSONArray parks = o.optJSONArray("parks");
+        if (parks != null) {
+            ArrayList<Park> list = new ArrayList<>();
+            for (int i = 0; i < parks.length(); i++) {
+                JSONObject po = parks.optJSONObject(i);
+                if (po == null) continue;
+                Park p = new Park();
+                p.id = po.optString("id", C.uid());
+                p.name = po.optString("name", "Парк");
+                p.active = po.optBoolean("active", true);
+                p.unwithdrawn = po.optDouble("unwithdrawn", 0);
+                list.add(p);
+            }
+            s.parks = list;
+        }
+
+        JSONArray cards = o.optJSONArray("cards");
+        if (cards != null) {
+            ArrayList<Card> list = new ArrayList<>();
+            for (int i = 0; i < cards.length(); i++) {
+                JSONObject co = cards.optJSONObject(i);
+                if (co == null) continue;
+                Card c = new Card();
+                c.id = co.optString("id", C.uid());
+                c.name = co.optString("name", "Карта");
+                c.enabled = co.optBoolean("enabled", true);
+                list.add(c);
+            }
+            s.cards = list;
+        }
+
+        JSONArray links = o.optJSONArray("links");
+        if (links != null) {
+            ArrayList<Link> list = new ArrayList<>();
+            for (int i = 0; i < links.length(); i++) {
+                JSONObject lo = links.optJSONObject(i);
+                if (lo == null) continue;
+                Link l = new Link();
+                l.id = lo.optString("id", C.uid());
+                l.kind = lo.optString("kind", C.L_WHATSAPP);
+                l.title = lo.optString("title", "");
+                l.url = lo.optString("url", "");
+                l.builtIn = lo.optBoolean("builtIn", false);
+                l.visible = lo.optBoolean("visible", true);
+                list.add(l);
+            }
+            s.links = list;
+        }
+        return s;
+    }
+
+    private static ArrayList<Integer> intList(JSONArray a) {
+        ArrayList<Integer> out = new ArrayList<>();
+        if (a == null) return out;
+        for (int i = 0; i < a.length(); i++) {
+            int v = a.optInt(i, 0);
+            if (v > 0) out.add(v);
+        }
+        return out;
+    }
+
+    static JSONObject shiftToJson(Shift s) throws Exception {
+        JSONObject o = new JSONObject();
+        o.put("id", s.id);
+        o.put("startedAt", s.startedAt);
+        o.put("endedAt", s.endedAt);
+        o.put("updatedAt", s.updatedAt);
+        o.put("closed", s.closed);
+        o.put("odoStart", s.odoStart);
+        o.put("odoEnd", s.odoEnd);
+        o.put("cashStart", mapToJson(s.cashStart));
+        o.put("cashEnd", mapToJson(s.cashEnd));
+        o.put("kaspi", s.kaspi);
+        o.put("kaspiAvailable", s.kaspiAvailable);
+        o.put("note", s.note);
+        o.put("parkId", s.parkId);
+        o.put("aggGross", s.aggGross);
+        o.put("aggNetFact", s.aggNetFact);
+        o.put("aggWithdrawn", s.aggWithdrawn);
+        o.put("aggBalanceEnd", s.aggBalanceEnd);
+
+        JSONArray ca = new JSONArray();
+        for (CardAmount c : s.cardAmounts) {
+            JSONObject co = new JSONObject();
+            co.put("cardId", c.cardId);
+            co.put("available", c.available);
+            ca.put(co);
+        }
+        o.put("cardAmounts", ca);
+
+        JSONArray ea = new JSONArray();
+        for (Expense e : s.expenses) {
+            JSONObject eo = new JSONObject();
+            eo.put("id", e.id);
+            eo.put("itemId", e.itemId);
+            eo.put("name", e.name);
+            eo.put("category", e.category);
+            eo.put("amount", e.amount);
+            eo.put("source", e.source);
+            eo.put("dependsOnDistance", e.dependsOnDistance);
+            eo.put("system", e.system);
+            eo.put("at", e.at);
+            ea.put(eo);
+        }
+        o.put("expenses", ea);
+        return o;
+    }
+
+    static Shift shiftFrom(JSONObject o) {
+        Shift s = new Shift();
+        s.id = o.optString("id", C.uid());
+        s.startedAt = o.optLong("startedAt", System.currentTimeMillis());
+        s.endedAt = o.optLong("endedAt", 0);
+        s.updatedAt = o.optLong("updatedAt", s.startedAt);
+        s.closed = o.optBoolean("closed", false);
+        s.odoStart = o.optDouble("odoStart", 0);
+        s.odoEnd = o.optDouble("odoEnd", 0);
+        s.cashStart = mapFrom(o.optJSONObject("cashStart"));
+        s.cashEnd = mapFrom(o.optJSONObject("cashEnd"));
+        s.kaspi = o.optDouble("kaspi", 0);
+        s.kaspiAvailable = o.optDouble("kaspiAvailable", 0);
+        s.note = o.optString("note", "");
+        s.parkId = o.optString("parkId", "");
+        s.aggGross = o.optDouble("aggGross", 0);
+        s.aggNetFact = o.optDouble("aggNetFact", 0);
+        s.aggWithdrawn = o.optDouble("aggWithdrawn", 0);
+        s.aggBalanceEnd = o.optDouble("aggBalanceEnd", 0);
+
+        JSONArray ca = o.optJSONArray("cardAmounts");
+        if (ca != null) {
+            for (int i = 0; i < ca.length(); i++) {
+                JSONObject co = ca.optJSONObject(i);
+                if (co == null) continue;
+                CardAmount c = new CardAmount();
+                c.cardId = co.optString("cardId", "");
+                c.available = co.optDouble("available", 0);
+                s.cardAmounts.add(c);
+            }
+        }
+
+        JSONArray ea = o.optJSONArray("expenses");
+        if (ea != null) {
+            for (int i = 0; i < ea.length(); i++) {
+                JSONObject eo = ea.optJSONObject(i);
+                if (eo == null) continue;
+                Expense e = new Expense();
+                e.id = eo.optString("id", C.uid());
+                e.itemId = eo.optString("itemId", "");
+                e.name = eo.optString("name", "");
+                e.category = eo.optString("category", C.CAR);
+                e.amount = eo.optDouble("amount", 0);
+                e.source = eo.optString("source", C.CASH);
+                e.dependsOnDistance = eo.optBoolean("dependsOnDistance", false);
+                e.system = eo.optBoolean("system", false);
+                e.at = eo.optLong("at", s.startedAt);
+                s.expenses.add(e);
+            }
+        }
+        return s;
+    }
+
+    private static JSONObject mapToJson(LinkedHashMap<Integer, Integer> m) throws Exception {
+        JSONObject o = new JSONObject();
+        for (Integer k : m.keySet()) o.put(String.valueOf(k), m.get(k));
+        return o;
+    }
+
+    private static LinkedHashMap<Integer, Integer> mapFrom(JSONObject o) {
+        LinkedHashMap<Integer, Integer> m = new LinkedHashMap<>();
+        if (o == null) return m;
+        ArrayList<Integer> keys = new ArrayList<>();
+        Iterator<String> it = o.keys();
+        while (it.hasNext()) {
+            String k = it.next();
+            try {
+                keys.add(Integer.parseInt(k));
+            } catch (Exception ignored) {
+            }
+        }
+        java.util.Collections.sort(keys, java.util.Collections.reverseOrder());
+        for (Integer k : keys) m.put(k, o.optInt(String.valueOf(k), 0));
+        return m;
+    }
+
+    static JSONObject fuelToJson(FuelEntry f) throws Exception {
+        JSONObject o = new JSONObject();
+        o.put("id", f.id);
+        o.put("shiftId", f.shiftId);
+        o.put("fuelTypeId", f.fuelTypeId);
+        o.put("at", f.at);
+        o.put("updatedAt", f.updatedAt);
+        o.put("liters", f.liters);
+        o.put("price", f.price);
+        o.put("amount", f.amount);
+        o.put("odometer", f.odometer);
+        o.put("full", f.full);
+        o.put("source", f.source);
+        o.put("cardId", f.cardId);
+        return o;
+    }
+
+    static FuelEntry fuelFrom(JSONObject o) {
+        FuelEntry f = new FuelEntry();
+        f.id = o.optString("id", C.uid());
+        f.shiftId = o.optString("shiftId", "");
+        f.fuelTypeId = o.optString("fuelTypeId", "");
+        f.at = o.optLong("at", System.currentTimeMillis());
+        f.updatedAt = o.optLong("updatedAt", f.at);
+        f.liters = o.optDouble("liters", 0);
+        f.price = o.optDouble("price", 0);
+        f.amount = o.optDouble("amount", f.liters * f.price);
+        f.odometer = o.optDouble("odometer", 0);
+        f.full = o.optBoolean("full", false);
+        f.source = o.optString("source", C.CASH);
+        f.cardId = o.optString("cardId", "");
+        return f;
+    }
+
+    // ---------- импорт ----------
+
+    static class ImportResult {
+        int shiftsAdded, shiftsUpdated, fuelAdded, fuelUpdated;
+        boolean settingsReplaced;
+        String error = "";
+
+        String report() {
+            if (error != null && !error.isEmpty()) return error;
+            return "Смен добавлено: " + shiftsAdded + ", обновлено: " + shiftsUpdated
+                    + "\nЗаправок добавлено: " + fuelAdded + ", обновлено: " + fuelUpdated
+                    + (settingsReplaced ? "\nНастройки заменены" : "");
+        }
+    }
+
+    ImportResult importText(String text, boolean replaceSettings) {
+        ImportResult r = new ImportResult();
+        try {
+            JSONObject root = new JSONObject(text);
+            if (!root.has("shifts") && !root.has("settings")) {
+                r.error = "Это не файл Монетницы";
+                return r;
+            }
+            if (replaceSettings && root.has("settings")) {
+                settings = settingsFrom(root.getJSONObject("settings"));
+                r.settingsReplaced = true;
+            }
+            JSONArray sa = root.optJSONArray("shifts");
+            if (sa != null) {
+                for (int i = 0; i < sa.length(); i++) {
+                    Shift in = shiftFrom(sa.getJSONObject(i));
+                    Shift mine = findShift(in.id);
+                    if (mine == null) {
+                        shifts.add(in);
+                        r.shiftsAdded++;
+                    } else if (in.updatedAt > mine.updatedAt) {
+                        int idx = shifts.indexOf(mine);
+                        shifts.set(idx, in);
+                        r.shiftsUpdated++;
+                    }
+                }
+            }
+            JSONArray fa = root.optJSONArray("fuel");
+            if (fa != null) {
+                for (int i = 0; i < fa.length(); i++) {
+                    FuelEntry in = fuelFrom(fa.getJSONObject(i));
+                    FuelEntry mine = null;
+                    for (FuelEntry f : fuel) if (f.id.equals(in.id)) mine = f;
+                    if (mine == null) {
+                        fuel.add(in);
+                        r.fuelAdded++;
+                    } else if (in.updatedAt > mine.updatedAt) {
+                        fuel.set(fuel.indexOf(mine), in);
+                        r.fuelUpdated++;
+                    }
+                }
+            }
+            save();
+        } catch (Exception e) {
+            r.error = "Не удалось прочитать файл: " + e.getMessage();
+        }
+        return r;
+    }
+
+    void reset() {
+        settings = defaults();
+        shifts = new ArrayList<>();
+        fuel = new ArrayList<>();
+        save();
+    }
+}
