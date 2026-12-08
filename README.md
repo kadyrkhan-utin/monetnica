@@ -1,4 +1,4 @@
-# Монетница 0.4
+# Монетница 0.5
 
 Учёт смены таксиста: наличные по номиналам, Kaspi, Яндекс Про с разбором удержаний,
 расходы по категориям, одометр и чистая прибыль. Один APK ставится и на планшет в автомобиле
@@ -6,48 +6,43 @@
 
 Исходники: <https://github.com/kadyrkhan-utin/monetnica> — публичный репозиторий, ветка `main`.
 
-## Что нового в 0.4
+## Что нового в 0.5
 
 | Что | Как работает |
 |---|---|
-| Имя файла сборки | `Monetnica-0.4.apk` (debug — `Monetnica-0.4-debug.apk`), папка та же |
-| Обновление «по воздуху» | программа читает файл-описание на сервере, скачивает и ставит новую версию |
-| Режим автомобиля | размеры 76 dp и 24 sp, поля 24 dp — по `MOBILE-DESIGN.md`, определяется по `UiModeManager` |
-| Телефон | 48 dp цели, 16 sp текст, 16 dp поля |
-| Ошибки файлов | диалог «что случилось / что делать» вместо тоста |
-| Пустая история | карточка «Смен ещё нет» с подсказкой |
+| Обновление из репозитория | адрес обновлений зашит в программу, настраивать ничего не нужно |
+| Проверка при запуске | читает `update.json` из репозитория, сравнивает `versionCode` |
+| Карточка на главной | «Доступно обновление 0.6» и кнопка «Обновить» |
+| Установка | скачивание, проверка SHA-256, системный установщик, данные сохраняются |
+| Свой адрес | суперпользователь может переопределить; кнопка «Вернуть адрес репозитория» |
+| Публикация релиза | `tools/publish_update.py` копирует APK в `apk/` и переписывает `update.json` |
 
-## Имя файла и версия
+## Как выпустить обновление
 
-Имя задаётся в `app/build.gradle` (`applicationVariants`): `Monetnica-<versionName>[-debug].apk`.
-Версия и код версии — там же: сейчас `versionCode 4`, `versionName 0.4`.
+1. Поднять версию в `app/build.gradle`: `versionCode` +1, `versionName`.
+2. Собрать: `gradle assembleRelease` → `app/build/outputs/apk/release/Monetnica-<версия>.apk`.
+3. Опубликовать:
 
-## Обновление по воздуху
-
-1. Выложите на любой доступный по HTTPS адрес два файла: сам APK и `update.json`.
-2. `update.json` — см. `update.example.json`:
-
-```json
-{
-  "versionCode": 5,
-  "versionName": "0.5",
-  "url": "https://example.com/monetnica/Monetnica-0.5.apk",
-  "sha256": "контрольная сумма файла, необязательно",
-  "notes": "что нового"
-}
+```powershell
+python tools/publish_update.py --notes "что нового, одной строкой"
+git add apk update.json
+git commit -m "release: 0.6"
+git push
 ```
 
-3. Адрес `update.json` вписывается один раз: «О программе» → 7 нажатий по версии → PIN →
-   «Изменить адрес обновлений».
-4. Программа проверяет обновление при запуске: если `versionCode` в файле больше установленного,
-   на главной появляется карточка «Доступно обновление» с кнопкой «Обновить».
-5. Кнопка скачивает APK, проверяет SHA-256 (если задан), запускает системный установщик.
-   Данные и настройки сохраняются, удалять старую версию не нужно.
+4. Через несколько минут GitHub отдаст новый файл. Программа увидит его при следующем запуске.
+
+Скрипт кладёт APK в `apk/`, считает SHA-256 и пишет `update.json` с адресом
+`https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-<версия>.apk`.
+Файлы в `apk/` не попадают под общее правило `*.apk` из `.gitignore` — для папки сделано исключение.
 
 Что нужно один раз разрешить на телефоне: «Установка неизвестных приложений» для Монетницы.
 Программа сама предложит открыть этот пункт настроек.
 
-SHA-256 файла на Windows: `Get-FileHash -Algorithm SHA256 Monetnica-0.5.apk`.
+## Имя файла и версия
+
+Имя задаётся в `app/build.gradle` (`applicationVariants`): `Monetnica-<versionName>[-debug].apk`.
+Сейчас `versionCode 5`, `versionName 0.5`.
 
 ## Сборка
 
@@ -57,7 +52,7 @@ SHA-256 файла на Windows: `Get-FileHash -Algorithm SHA256 Monetnica-0.5.a
 $g = "$env:LOCALAPPDATA\Tools\gradle-8.9\bin\gradle.bat"
 cd apps/monetnica
 & $g assembleRelease
-# результат: app/build/outputs/apk/release/Monetnica-0.4.apk
+# результат: app/build/outputs/apk/release/Monetnica-0.5.apk
 ```
 
 `targetSdk 35` нужен, иначе Play Защита блокирует установку на Android 13+
@@ -84,8 +79,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File logic-test\run.ps1
 
 ## Экраны и дизайн
 
-Карта экранов, состояния и аудит — `apps/monetnica/design/screens.md`.
-Правила — `docs/agent/MOBILE-DESIGN.md`, скиллы `cityray-mobile-design`, `cityray-mobile-engineering`.
+Карта экранов, состояния и аудит — `design/screens.md`.
+Правила — `docs/agent/MOBILE-DESIGN.md` основного проекта.
 
 ## Что не сделано
 
