@@ -55,6 +55,7 @@ public class CashActivity extends Activity {
 
         ArrayList<Currency> enabled = store.settings.enabledCurrencies();
         currency = enabled.get(0).code;
+        render();
     }
 
     @Override

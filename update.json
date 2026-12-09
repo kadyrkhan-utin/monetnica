@@ -1,8 +1,8 @@
 {
-  "versionCode": 8,
-  "versionName": "0.8",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.8.apk",
-  "sha256": "b17447998ebcf6f44469d9e3a331d11b1f1abc36fd1d6fa5e6f856c49df9fff6",
-  "notes": "Мультивалютная касса: тенге, рубли, сомы, юани с курсами",
-  "sizeBytes": 133100
+  "versionCode": 9,
+  "versionName": "0.8.1",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.8.1.apk",
+  "sha256": "1d74b027e226b57e129b3e5c24a2a93ed7e81900630e8d4d02207888b739c445",
+  "notes": "Исправлены белый экран при подсчёте наличных и вылет экрана Оформление",
+  "sizeBytes": 133248
 }
