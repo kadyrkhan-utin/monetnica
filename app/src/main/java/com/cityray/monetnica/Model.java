@@ -4,27 +4,33 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.UUID;
 
-/**
- * Модель данных «Монетницы»: справочники, смена, расходы, топливо, агрегатор.
- * Никаких вычислений здесь нет — только структура (расчёты в {@link Calc}).
- */
+/** Модель данных «Монетницы»: гараж, смена, расходы, топливо, агрегатор. */
 final class C {
     // Категории расходов
-    static final String CAR = "CAR";         // затраты на автомобиль
-    static final String DRIVER = "DRIVER";   // затраты на водителя
-    static final String FINE = "FINE";       // штрафы
-    static final String SERVICE = "SERVICE"; // комиссия службы (старый режим)
-    static final String AGG = "AGG";         // удержания агрегатора
+    static final String CAR = "CAR";
+    static final String DRIVER = "DRIVER";
+    static final String FINE = "FINE";
+    static final String SERVICE = "SERVICE";
+    static final String AGG = "AGG";
 
     // Источник денег
     static final String CASH = "CASH";
     static final String CARD = "CARD";
-    static final String AGG_BALANCE = "AGG_BALANCE"; // баланс Яндекс Про
+    static final String AGG_BALANCE = "AGG_BALANCE";
 
     // Режим заправки
     static final String FUEL_FULL = "FULL";
     static final String FUEL_PORTIONS = "PORTIONS";
     static final String FUEL_LAMP = "LAMP";
+
+    // Виды топлива автомобиля
+    static final String PETROL = "PETROL";
+    static final String DIESEL = "DIESEL";
+    static final String GAS = "GAS";
+    static final String ELECTRIC = "ELECTRIC";
+    static final String HYDROGEN = "HYDROGEN";
+
+    static final String[] FUEL_KINDS = {PETROL, DIESEL, GAS, ELECTRIC, HYDROGEN};
 
     // Виды ссылок сообщества
     static final String L_WHATSAPP = "WHATSAPP";
@@ -50,7 +56,7 @@ final class C {
 
     static String srcName(String s) {
         if (CARD.equals(s)) return "карта";
-        if (AGG_BALANCE.equals(s)) return "баланс " + "агрегатора";
+        if (AGG_BALANCE.equals(s)) return "баланс агрегатора";
         return "наличные";
     }
 
@@ -58,6 +64,30 @@ final class C {
         if (FUEL_PORTIONS.equals(m)) return "Заливаю по 10-20 литров";
         if (FUEL_LAMP.equals(m)) return "Заправляюсь, когда загорится лампочка";
         return "Заправляюсь до полного каждую смену";
+    }
+
+    static String fuelName(String kind) {
+        if (DIESEL.equals(kind)) return "Дизель";
+        if (GAS.equals(kind)) return "Газ";
+        if (ELECTRIC.equals(kind)) return "Электричество";
+        if (HYDROGEN.equals(kind)) return "Водород";
+        return "Бензин";
+    }
+
+    /** Единица объёма: литры для жидкого топлива, кВт·ч для заряда, кг для водорода. */
+    static String fuelUnit(String kind) {
+        if (ELECTRIC.equals(kind)) return "кВт·ч";
+        if (HYDROGEN.equals(kind)) return "кг";
+        return "л";
+    }
+
+    /** Типичный объём: бак 50 л, заряд 60 кВт·ч, баллон 5,6 кг. */
+    static double fuelDefaultTank(String kind) {
+        if (DIESEL.equals(kind)) return 60;
+        if (GAS.equals(kind)) return 80;
+        if (ELECTRIC.equals(kind)) return 60;
+        if (HYDROGEN.equals(kind)) return 5.6;
+        return 50;
     }
 
     static String linkKindName(String k) {
@@ -73,6 +103,44 @@ final class C {
 
     static String uid() {
         return UUID.randomUUID().toString();
+    }
+}
+
+/** Топливо автомобиля: вид и объём бака (баллона, батареи). */
+class CarFuel {
+    String kind = C.PETROL;
+    double tank = 50;
+
+    CarFuel() {
+    }
+
+    CarFuel(String kind) {
+        this.kind = kind;
+        this.tank = C.fuelDefaultTank(kind);
+    }
+
+    String unit() {
+        return C.fuelUnit(kind);
+    }
+}
+
+/** Автомобиль в гараже. */
+class Car {
+    String id = C.uid();
+    String brand = "";
+    String model = "";
+    String plate = "";
+    ArrayList<CarFuel> fuels = new ArrayList<>();
+
+    String title() {
+        String t = (brand + " " + model).trim();
+        if (!plate.isEmpty()) t += " · " + plate;
+        return t;
+    }
+
+    CarFuel fuel(String kind) {
+        for (CarFuel f : fuels) if (f.kind.equals(kind)) return f;
+        return null;
     }
 }
 
@@ -101,7 +169,7 @@ class Expense {
     long at = System.currentTimeMillis();
 }
 
-/** Вид топлива. */
+/** Вид топлива для журнала заправок. */
 class FuelType {
     String id = C.uid();
     String name = "Бензин";
@@ -123,31 +191,39 @@ class FuelEntry {
     double odometer = 0;
     boolean full = false;
     String source = C.CASH;
-    String cardId = ""; // если source == CARD
+    String cardId = "";
 }
 
-/** Таксопарк: агрегатор платит через парк, у парка может остаться невыведенный остаток. */
+/** Таксопарк: берёт свой процент с заказов. */
 class Park {
     String id = C.uid();
     String name = "";
+    double percent = 2;      // процент, который забирает парк
     boolean active = true;
-    double unwithdrawn = 0;
+    double unwithdrawn = 0;  // не выведено из старого парка
 }
 
-/** Карта водителя для фиксации остатка в конце смены. */
+/** Карта водителя. */
 class Card {
     String id = C.uid();
-    String name = "";
+    String name = "";   // название банка
     boolean enabled = true;
 }
 
-/** Остаток на карте, зафиксированный в смене. */
+/** Остаток на карте в смене: на начало и на конец. */
 class CardAmount {
     String cardId = "";
-    double available = 0;
+    double start = 0;
+    double end = 0;
 }
 
-/** Ссылка сообщества: зашита в программу, правит суперпользователь. */
+/** Вывод денег с баланса агрегатора на карту. */
+class Withdrawal {
+    String cardId = "";
+    double amount = 0;
+}
+
+/** Ссылка сообщества. */
 class Link {
     String id = C.uid();
     String kind = C.L_WHATSAPP;
@@ -164,6 +240,10 @@ class Shift {
     long endedAt = 0;
     long updatedAt = System.currentTimeMillis();
     boolean closed = false;
+    /** Черновик мастера начала смены: ещё не смена, пока водитель не дошёл до конца. */
+    boolean draft = false;
+
+    String carId = "";
 
     double odoStart = 0;
     double odoEnd = 0;
@@ -172,42 +252,70 @@ class Shift {
     LinkedHashMap<Integer, Integer> cashEnd = new LinkedHashMap<>();
 
     double kaspi = 0;          // переводы Kaspi за смену
-    double kaspiAvailable = 0; // «На Kaspi доступно» в конце (сверка)
+    double kaspiStart = 0;     // «На Kaspi доступно» на начало
+    double kaspiEnd = 0;       // «На Kaspi доступно» на конец
+
+    double inDriver = 0;       // пополнение InDriver за смену
 
     String note = "";
     ArrayList<Expense> expenses = new ArrayList<>();
 
-    // Агрегатор
+    // Агрегатор и парк
     String parkId = "";
-    double aggGross = 0;      // оплата от пассажиров за смену
-    double aggNetFact = 0;    // «Начислено по заказам» из приложения (сверка)
-    double aggWithdrawn = 0;  // списано с баланса при выводе
-    double aggBalanceEnd = 0; // баланс на конец
+    double balanceStart = 0;   // баланс Яндекс Про на начало
+    double balanceEnd = 0;     // баланс Яндекс Про на конец
+    double aggGross = 0;       // оплата от пассажиров за смену
+    double aggNetFact = 0;     // «Начислено по заказам»
+    double aggWithdrawn = 0;   // сколько выведено (списано с баланса)
+    String withdrawCardId = "";
 
+    ArrayList<Withdrawal> withdrawals = new ArrayList<>();
     ArrayList<CardAmount> cardAmounts = new ArrayList<>();
+
+    double withdrawnFor(String cardId) {
+        double v = 0;
+        for (Withdrawal w : withdrawals) if (w.cardId.equals(cardId)) v += w.amount;
+        return v;
+    }
+
+    void recalcWithdrawn() {
+        double v = 0;
+        for (Withdrawal w : withdrawals) v += w.amount;
+        aggWithdrawn = v;
+    }
 
     CardAmount card(String cardId) {
         for (CardAmount c : cardAmounts) if (c.cardId.equals(cardId)) return c;
         return null;
     }
+
+    CardAmount cardOrCreate(String cardId) {
+        CardAmount c = card(cardId);
+        if (c == null) {
+            c = new CardAmount();
+            c.cardId = cardId;
+            cardAmounts.add(c);
+        }
+        return c;
+    }
 }
 
 /** Настройки программы. */
 class Settings {
-    // Ставки агрегатора, % от суммы оплаты пассажира
     boolean aggEnabled = true;
     String aggName = "Яндекс Про";
     double aggService = 10.75;
     double aggVat = 1.7;
     double aggPark = 2;
     double aggSocial = 4;
-    double aggWithdraw = 1.1; // комиссия партнёра при выводе, % от суммы
+    double aggWithdraw = 1.1;
 
-    double commissionPercent = 0; // старый режим, оставлен для чтения старых файлов
+    double commissionPercent = 0; // старый режим
 
     String communityUrl = "";
     String superPin = "";
-    String updateUrl = ""; // адрес файла обновлений JSON; пусто — проверка выключена
+    String updateUrl = "";
+
     String fuelMode = C.FUEL_FULL;
     boolean showConsumption = true;
     boolean showCostPerKm = true;
@@ -217,13 +325,16 @@ class Settings {
     double amortPerKm = 0;
 
     float uiScale = 1f;
-    String orientation = "auto"; // auto | portrait | landscape
+    String orientation = "auto";
+
+    String currentCarId = "";
 
     ArrayList<Integer> notes = new ArrayList<>();
     ArrayList<Integer> coins = new ArrayList<>();
 
     ArrayList<ExpenseItem> items = new ArrayList<>();
     ArrayList<FuelType> fuels = new ArrayList<>();
+    ArrayList<Car> cars = new ArrayList<>();
     ArrayList<Park> parks = new ArrayList<>();
     ArrayList<Card> cards = new ArrayList<>();
     ArrayList<Link> links = new ArrayList<>();
@@ -248,9 +359,19 @@ class Settings {
         return null;
     }
 
+    Car carById(String id) {
+        for (Car c : cars) if (c.id.equals(id)) return c;
+        return null;
+    }
+
     ArrayList<Card> enabledCards() {
         ArrayList<Card> out = new ArrayList<>();
         for (Card c : cards) if (c.enabled) out.add(c);
         return out;
+    }
+
+    /** Купюра или монета — по номиналу. 500 и выше считаем купюрами. */
+    static boolean isNote(int denom) {
+        return denom >= 500;
     }
 }

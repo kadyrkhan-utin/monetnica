@@ -187,10 +187,23 @@ public class MainActivity extends Activity {
         LinearLayout c = Ui.card(this);
 
         if (active == null) {
+            Shift draft = store.draftShift();
+            if (draft != null) {
+                c.addView(Ui.h2(this, "Начало смены не закончено"));
+                c.addView(Ui.muted(this, "Вы остановились на шаге мастера. Введённое сохранено."));
+                Button cont = Ui.button(this, "Продолжить начало смены",
+                        v -> startActivity(new Intent(this, ShiftStartActivity.class)));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                lp.topMargin = Ui.dp(this, 10);
+                c.addView(cont, lp);
+                box.addView(c);
+                return;
+            }
             c.addView(Ui.h2(this, "Смена не начата"));
             c.addView(Ui.muted(this, "Одометр и наличные на руках — и можно работать."));
             Button start = Ui.button(this, "Начать смену", v -> {
-                startActivity(new Intent(this, ShiftActivity.class));
+                startActivity(new Intent(this, ShiftStartActivity.class));
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -300,7 +313,9 @@ public class MainActivity extends Activity {
     // ---------- смены ----------
 
     private void shiftsList() {
-        if (store.shifts.isEmpty()) {
+        ArrayList<Shift> real = new ArrayList<>();
+        for (Shift s : store.shifts) if (!s.draft) real.add(s);
+        if (real.isEmpty()) {
             LinearLayout empty = Ui.card(this);
             empty.addView(Ui.h2(this, "Смен ещё нет"));
             empty.addView(Ui.muted(this, "Нажмите «Начать смену»: программа запишет одометр, "
@@ -313,7 +328,7 @@ public class MainActivity extends Activity {
         c.addView(Ui.h2(this, "Смены"));
         c.addView(Ui.muted(this, "Нажмите, чтобы открыть. Долгое нажатие — удалить."));
 
-        ArrayList<Shift> list = new ArrayList<>(store.shifts);
+        ArrayList<Shift> list = new ArrayList<>(real);
         java.util.Collections.sort(list, (a, b) -> Long.compare(b.startedAt, a.startedAt));
         int shown = 0;
         for (final Shift s : list) {

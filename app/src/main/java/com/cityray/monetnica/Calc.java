@@ -37,6 +37,34 @@ final class Calc {
         return n;
     }
 
+    /** Купюра это или монета: по списку номиналов из настроек, иначе 500 и выше — купюра. */
+    private static boolean isNote(int denom, Settings st) {
+        if (st == null) return denom >= 500;
+        if (st.notes.contains(denom)) return true;
+        if (st.coins.contains(denom)) return false;
+        return denom >= 500;
+    }
+
+    static double cashNotes(Map<Integer, Integer> m, Settings st) {
+        if (m == null) return 0;
+        double sum = 0;
+        for (Map.Entry<Integer, Integer> e : m.entrySet()) {
+            int count = e.getValue() == null ? 0 : e.getValue();
+            if (count > 0 && isNote(e.getKey(), st)) sum += e.getKey() * (double) count;
+        }
+        return sum;
+    }
+
+    static double cashCoins(Map<Integer, Integer> m, Settings st) {
+        if (m == null) return 0;
+        double sum = 0;
+        for (Map.Entry<Integer, Integer> e : m.entrySet()) {
+            int count = e.getValue() == null ? 0 : e.getValue();
+            if (count > 0 && !isNote(e.getKey(), st)) sum += e.getKey() * (double) count;
+        }
+        return sum;
+    }
+
     // ---------- расходы ----------
 
     static double expensesSum(Shift s) {
@@ -97,6 +125,7 @@ final class Calc {
         double withdrawn, withdrawFee, payout;
         double balanceEnd;
         String parkName = "";
+        double parkPercent = 0;
 
         boolean hasData() {
             return gross > 0 || netFact > 0;
@@ -107,11 +136,14 @@ final class Calc {
         Agg a = new Agg();
         a.enabled = st.aggEnabled;
         a.gross = s.aggGross;
-        a.balanceEnd = s.aggBalanceEnd;
+        a.balanceEnd = s.balanceEnd;
+
+        Park park = st.parkById(s.parkId);
+        double parkPercent = park != null ? park.percent : st.aggPark;
 
         a.service = a.gross * st.aggService / 100.0;
         a.vat = a.gross * st.aggVat / 100.0;
-        a.park = a.gross * st.aggPark / 100.0;
+        a.park = a.gross * parkPercent / 100.0;
         a.social = a.gross * st.aggSocial / 100.0;
         a.deductions = a.service + a.vat + a.park + a.social;
         a.netCalc = a.gross - a.deductions;
@@ -124,8 +156,8 @@ final class Calc {
         a.withdrawFee = a.withdrawn * st.aggWithdraw / 100.0;
         a.payout = a.withdrawn - a.withdrawFee;
 
-        Park p = st.parkById(s.parkId);
-        a.parkName = p == null ? "" : p.name;
+        a.parkName = park == null ? "" : park.name;
+        a.parkPercent = parkPercent;
         return a;
     }
 
@@ -143,9 +175,11 @@ final class Calc {
 
     static final class Result {
         double cashStartSum, cashEndSum, cashCashOut, cashRevenue;
-        double kaspi, appNet;
+        double cashNotesStart, cashCoinsStart, cashNotesEnd, cashCoinsEnd;
+        double kaspi, kaspiDelta, appNet;
         double revenue;
         double expensesOther, expensesTotal;
+        double inDriver;
         double profit;
         double distance;
         double revenuePerKm, variablePerKm, normPerKm, marginPerKm;
@@ -162,10 +196,15 @@ final class Calc {
 
         r.cashStartSum = cashSum(s.cashStart);
         r.cashEndSum = cashSum(s.cashEnd);
+        r.cashNotesStart = cashNotes(s.cashStart, st);
+        r.cashCoinsStart = cashCoins(s.cashStart, st);
+        r.cashNotesEnd = cashNotes(s.cashEnd, st);
+        r.cashCoinsEnd = cashCoins(s.cashEnd, st);
         r.cashCashOut = expensesCash(s);
         r.cashRevenue = r.cashEndSum - r.cashStartSum + r.cashCashOut;
 
         r.kaspi = s.kaspi;
+        r.kaspiDelta = s.kaspiEnd - s.kaspiStart;
 
         r.agg = agg(s, st);
         if (st.aggEnabled) {
@@ -176,10 +215,11 @@ final class Calc {
 
         r.revenue = r.cashRevenue + r.kaspi + r.appNet;
 
+        r.inDriver = s.inDriver;
         r.expensesOther = expensesSum(s);
         // Комиссия за вывод денег с баланса агрегатора — тоже расход смены.
         double withdrawFee = st.aggEnabled ? r.agg.withdrawFee : 0;
-        r.expensesTotal = r.expensesOther + withdrawFee;
+        r.expensesTotal = r.expensesOther + withdrawFee + r.inDriver;
         r.profit = r.revenue - r.expensesTotal;
 
         r.distance = Math.max(0, s.odoEnd - s.odoStart);
@@ -211,6 +251,7 @@ final class Calc {
     static Period period(List<Shift> shifts, Settings st, long from, long to) {
         Period p = new Period();
         for (Shift s : shifts) {
+            if (s.draft) continue;
             if (s.startedAt < from || s.startedAt > to) continue;
             Result r = shift(s, st);
             p.shifts++;

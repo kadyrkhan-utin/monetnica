@@ -16,19 +16,17 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeSet;
 
 /**
- * Визуальная форма подсчёта наличности: номинал × количество, сумма считается сама.
- * Купюры и монеты — отдельными блоками, как водитель и считает.
+ * Подсчёт наличности по номиналам. Мастер показывает купюры и монеты отдельными экранами
+ * (part = "notes" | "coins"), режим "all" оставлен для старых вызовов.
  */
 public class CashActivity extends Activity {
 
     private final LinkedHashMap<Integer, EditText> fields = new LinkedHashMap<>();
     private final LinkedHashMap<Integer, TextView> sums = new LinkedHashMap<>();
     private TextView totalView;
-    private List<Integer> notes;
-    private List<Integer> coins;
+    private List<Integer> denoms = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle b) {
@@ -36,37 +34,49 @@ public class CashActivity extends Activity {
         Ui.applyTheme(this);
 
         Store store = Store.get(this);
-        notes = new ArrayList<>(store.settings.notes);
-        coins = new ArrayList<>(store.settings.coins);
+        String part = getIntent().getStringExtra("part");
+        if (part == null) part = "all";
+        boolean notes = "notes".equals(part);
+        boolean coins = "coins".equals(part);
+
+        List<Integer> src = notes ? store.settings.notes
+                : coins ? store.settings.coins
+                : merged(store.settings.notes, store.settings.coins);
+        denoms = new ArrayList<>(src);
 
         LinkedHashMap<Integer, Integer> have = parse(getIntent().getStringExtra("cash"));
         for (Integer d : have.keySet()) {
-            if (d >= 500 && !notes.contains(d)) notes.add(d);
-            if (d < 500 && !coins.contains(d)) coins.add(d);
+            boolean fits = notes ? Settings.isNote(d) : coins ? !Settings.isNote(d) : true;
+            if (fits && !denoms.contains(d)) denoms.add(d);
         }
+        java.util.Collections.sort(denoms, java.util.Collections.reverseOrder());
 
         boolean end = "end".equals(getIntent().getStringExtra("mode"));
         boolean prefilled = getIntent().getBooleanExtra("prefilled", false);
 
-        LinearLayout box = Ui.screen(this, end ? "Наличные в конце" : "Наличные в начале", -1);
-        box.addView(Ui.muted(this, "Впишите количество штук каждого номинала — сумма посчитается сама."));
+        String title;
+        if (notes) title = end ? "Купюры в конце" : "Купюры в начале";
+        else if (coins) title = end ? "Монеты в конце" : "Монеты в начале";
+        else title = end ? "Наличные в конце" : "Наличные в начале";
+
+        LinearLayout box = Ui.screen(this, title, -1);
+        box.addView(Ui.muted(this, "От крупных к мелким. Впишите количество штук — сумма посчитается сама."));
         if (prefilled) {
-            TextView hint = Ui.body(this, "Подставлены значения с прошлой смены. Если ничего не изменилось, нажмите «Готово».");
+            TextView hint = Ui.body(this, "Подставлены значения прошлой смены. Если не изменилось — нажмите «Готово».");
             hint.setTextColor(Ui.accentColor);
             hint.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 6));
             box.addView(hint);
         }
 
-        addBlock(box, "Купюры", sortDesc(notes), have);
-        addBlock(box, "Монеты", sortAsc(coins), have);
+        addBlock(box, notes ? "Купюры" : coins ? "Монеты" : "Наличные", denoms, have);
 
         LinearLayout totalCard = Ui.card(this);
-        totalCard.addView(Ui.h2(this, "Итого наличными"));
+        totalCard.addView(Ui.h2(this, "Итого"));
         totalView = Ui.bigAccent(this, "0\u00A0₸");
         totalCard.addView(totalView);
         box.addView(totalCard);
 
-        Button done = Ui.button(this, "Готово", v -> {
+        Button done = Ui.button(this, notes || coins ? "Готово, дальше" : "Готово", v -> {
             Intent out = new Intent();
             out.putExtra("cash", dump());
             setResult(RESULT_OK, out);
@@ -74,8 +84,8 @@ public class CashActivity extends Activity {
         });
         Ui.addButton(box, done);
 
-        Button clear = Ui.danger(this, "Очистить всё", v -> Ui.confirm(this, "Очистить все поля?",
-                "Все введённые количества обнулятся. Отменить это будет нельзя.",
+        Button clear = Ui.danger(this, "Очистить всё", v -> Ui.confirm(this, "Очистить поля?",
+                "Все введённые количества обнулятся. Отменить будет нельзя.",
                 "Очистить", () -> {
                     for (EditText e : fields.values()) e.setText("");
                 }));
@@ -84,24 +94,19 @@ public class CashActivity extends Activity {
         recalc();
     }
 
-    private static List<Integer> sortDesc(List<Integer> src) {
-        TreeSet<Integer> set = new TreeSet<>(java.util.Collections.reverseOrder());
-        set.addAll(src);
-        return new ArrayList<>(set);
+    private static List<Integer> merged(List<Integer> a, List<Integer> b) {
+        ArrayList<Integer> out = new ArrayList<>(a);
+        for (Integer v : b) if (!out.contains(v)) out.add(v);
+        return out;
     }
 
-    private static List<Integer> sortAsc(List<Integer> src) {
-        TreeSet<Integer> set = new TreeSet<>(src);
-        return new ArrayList<>(set);
-    }
-
-    private void addBlock(LinearLayout box, String title, List<Integer> denoms,
+    private void addBlock(LinearLayout box, String title, List<Integer> list,
                           LinkedHashMap<Integer, Integer> have) {
-        if (denoms.isEmpty()) return;
+        if (list.isEmpty()) return;
         LinearLayout card = Ui.card(this);
         card.addView(Ui.h2(this, title));
 
-        for (final Integer d : denoms) {
+        for (final Integer d : list) {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
@@ -116,6 +121,7 @@ public class CashActivity extends Activity {
             row.addView(x);
 
             final EditText count = Ui.number(this, "0");
+            count.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
             row.addView(count, new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 

@@ -13,7 +13,9 @@ public class LogicTest {
 
     public static void main(String[] args) throws Exception {
         testCash();
+        testCashSplit();
         testShift();
+        testInDriverAndPark();
         testCommission();
         testPerKm();
         testAggregator();
@@ -65,6 +67,38 @@ public class LogicTest {
     }
 
     // ---------- наличность ----------
+
+    private static void testCashSplit() {
+        Settings st = Store.defaults();
+        java.util.LinkedHashMap<Integer, Integer> m = new java.util.LinkedHashMap<>();
+        m.put(10000, 1);
+        m.put(500, 2);
+        m.put(200, 3);
+        m.put(50, 4);
+        eq("купюрами", 11000, Calc.cashNotes(m, st));
+        eq("монетами", 800, Calc.cashCoins(m, st));
+        eq("всего", 11800, Calc.cashSum(m));
+    }
+
+    private static void testInDriverAndPark() {
+        Settings st = Store.defaults();
+        Park park = new Park();
+        park.name = "AltynJol";
+        park.percent = 3;
+        st.parks.add(park);
+
+        Shift s = baseShift();
+        s.parkId = park.id;
+        s.inDriver = 500;
+
+        Calc.Agg a = Calc.agg(s, st);
+        eq("процент парка из парка", 10000 * 0.03, a.park);
+        eq("процент парка учтён", 3, a.parkPercent);
+
+        Calc.Result r = Calc.shift(s, st);
+        ok("InDriver в расходах", r.expensesTotal >= 36500);
+        eq("InDriver отдельной строкой", 500, r.inDriver);
+    }
 
     private static void testCash() {
         java.util.LinkedHashMap<Integer, Integer> m = new java.util.LinkedHashMap<>();
@@ -177,7 +211,7 @@ public class LogicTest {
         Shift s = new Shift();
         s.aggGross = 4337;
         s.aggWithdrawn = 4135;
-        s.aggBalanceEnd = 202;
+        s.balanceEnd = 202;
 
         Calc.Agg a = Calc.agg(s, st);
         eq("комиссия за вывод 1.1%", 4135 * 0.011, a.withdrawFee);
@@ -278,11 +312,11 @@ public class LogicTest {
         Shift s = baseShift();
         s.id = "s-1";
         s.parkId = p.id;
-        s.kaspiAvailable = 12345;
+        s.kaspiEnd = 12345;
         s.aggWithdrawn = 4090;
         CardAmount ca = new CardAmount();
         ca.cardId = card.id;
-        ca.available = 777;
+        ca.end = 777;
         s.cardAmounts.add(ca);
 
         FuelEntry f = new FuelEntry();
@@ -320,9 +354,9 @@ public class LogicTest {
         Shift s2 = d.shifts.get(0);
         eq("одометр начала", 1000, s2.odoStart);
         eq("наличные конца", 35000, Calc.cashSum(s2.cashEnd));
-        eq("kaspi доступно", 12345, s2.kaspiAvailable);
+        eq("kaspi доступно", 12345, s2.kaspiEnd);
         eq("выведено с баланса", 4090, s2.aggWithdrawn);
-        eq("остаток на карте", 777, s2.cardAmounts.get(0).available);
+        eq("остаток на карте", 777, s2.cardAmounts.get(0).end);
         eq("парк сохранён", p.id, s2.parkId);
 
         Settings st2 = d.settings;

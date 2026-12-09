@@ -213,26 +213,37 @@ final class Ui {
         bar.setBackgroundColor(cardBg);
 
         String[] names = {"Главная", "Смена", "Заправки", "Настройки"};
+        int[] icons = {R.drawable.ic_tab_home, R.drawable.ic_tab_shift,
+                R.drawable.ic_tab_fuel, R.drawable.ic_tab_settings};
         for (int i = 0; i < names.length; i++) {
             final int idx = i;
-            TextView t = new TextView(a);
-            t.setText(names[i]);
-            t.setGravity(Gravity.CENTER);
-            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, text(15, 24));
-            t.setTypeface(t.getTypeface(), idx == active
-                    ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
-            t.setTextColor(idx == active ? accentColor : mutedColor);
-            t.setMinHeight(tap(a));
-            t.setMinWidth(tap(a));
-            t.setPadding(0, dp(a, 12), 0, dp(a, 12));
+            LinearLayout col = new LinearLayout(a);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setGravity(Gravity.CENTER);
+            col.setMinimumHeight(tap(a));
+            col.setContentDescription(names[i]);
+
+            android.widget.ImageView icon = new android.widget.ImageView(a);
+            icon.setImageResource(icons[i]);
+            icon.setColorFilter(idx == active ? accentColor : mutedColor);
+            int iconDp = car ? 32 : 24;
+            col.addView(icon, new LinearLayout.LayoutParams(dp(a, iconDp), dp(a, iconDp)));
+
+            TextView label = new TextView(a);
+            label.setText(names[i]);
+            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, text(12, 20));
+            label.setTextColor(idx == active ? accentColor : mutedColor);
+            label.setPadding(0, dp(a, 2), 0, 0);
+            col.addView(label);
+
             if (idx == active) {
                 GradientDrawable d = new GradientDrawable();
                 d.setColor(Color.TRANSPARENT);
                 d.setStroke(dp(a, 2), accentColor);
-                t.setBackground(d);
+                col.setBackground(d);
             }
-            t.setOnClickListener(v -> openTab(a, idx));
-            bar.addView(t, new LinearLayout.LayoutParams(0,
+            col.setOnClickListener(v -> openTab(a, idx));
+            bar.addView(col, new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
 

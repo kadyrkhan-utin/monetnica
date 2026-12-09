@@ -116,9 +116,33 @@ final class Store {
     Shift activeShift() {
         Shift best = null;
         for (Shift s : shifts) {
-            if (!s.closed && (best == null || s.startedAt > best.startedAt)) best = s;
+            if (s.closed || s.draft) continue;
+            if (best == null || s.startedAt > best.startedAt) best = s;
         }
         return best;
+    }
+
+    /** Черновик мастера начала смены, если водитель не дошёл до конца. */
+    Shift draftShift() {
+        for (Shift s : shifts) if (s.draft && !s.closed) return s;
+        return null;
+    }
+
+    Shift draftOrNew() {
+        Shift s = draftShift();
+        if (s == null) {
+            s = new Shift();
+            s.draft = true;
+            s.startedAt = System.currentTimeMillis();
+            shifts.add(s);
+        }
+        return s;
+    }
+
+    void dropDraft() {
+        for (int i = shifts.size() - 1; i >= 0; i--) {
+            if (shifts.get(i).draft) shifts.remove(i);
+        }
     }
 
     Shift findShift(String id) {
@@ -134,7 +158,6 @@ final class Store {
         }
         return best;
     }
-
     ArrayList<FuelEntry> fuelForShift(String shiftId) {
         ArrayList<FuelEntry> out = new ArrayList<>();
         for (FuelEntry f : fuel) if (f.shiftId.equals(shiftId)) out.add(f);
@@ -339,11 +362,32 @@ final class Store {
             JSONObject po = new JSONObject();
             po.put("id", p.id);
             po.put("name", p.name);
+            po.put("percent", p.percent);
             po.put("active", p.active);
             po.put("unwithdrawn", p.unwithdrawn);
             parks.put(po);
         }
         o.put("parks", parks);
+
+        JSONArray cars = new JSONArray();
+        for (Car c : s.cars) {
+            JSONObject co = new JSONObject();
+            co.put("id", c.id);
+            co.put("brand", c.brand);
+            co.put("model", c.model);
+            co.put("plate", c.plate);
+            JSONArray fa = new JSONArray();
+            for (CarFuel f : c.fuels) {
+                JSONObject fo = new JSONObject();
+                fo.put("kind", f.kind);
+                fo.put("tank", f.tank);
+                fa.put(fo);
+            }
+            co.put("fuels", fa);
+            cars.put(co);
+        }
+        o.put("cars", cars);
+        o.put("currentCarId", s.currentCarId);
 
         JSONArray cards = new JSONArray();
         for (Card c : s.cards) {
@@ -453,12 +497,42 @@ final class Store {
                 Park p = new Park();
                 p.id = po.optString("id", C.uid());
                 p.name = po.optString("name", "Парк");
+                p.percent = po.optDouble("percent", 2);
                 p.active = po.optBoolean("active", true);
                 p.unwithdrawn = po.optDouble("unwithdrawn", 0);
                 list.add(p);
             }
             s.parks = list;
         }
+
+        JSONArray cars = o.optJSONArray("cars");
+        if (cars != null) {
+            ArrayList<Car> list = new ArrayList<>();
+            for (int i = 0; i < cars.length(); i++) {
+                JSONObject co = cars.optJSONObject(i);
+                if (co == null) continue;
+                Car c = new Car();
+                c.id = co.optString("id", C.uid());
+                c.brand = co.optString("brand", "");
+                c.model = co.optString("model", "");
+                c.plate = co.optString("plate", "");
+                JSONArray fa = co.optJSONArray("fuels");
+                if (fa != null) {
+                    for (int k = 0; k < fa.length(); k++) {
+                        JSONObject fo = fa.optJSONObject(k);
+                        if (fo == null) continue;
+                        CarFuel f = new CarFuel();
+                        f.kind = fo.optString("kind", C.PETROL);
+                        f.tank = fo.optDouble("tank", C.fuelDefaultTank(f.kind));
+                        c.fuels.add(f);
+                    }
+                }
+                if (c.fuels.isEmpty()) c.fuels.add(new CarFuel(C.PETROL));
+                list.add(c);
+            }
+            s.cars = list;
+        }
+        s.currentCarId = o.optString("currentCarId", "");
 
         JSONArray cards = o.optJSONArray("cards");
         if (cards != null) {
@@ -512,24 +586,42 @@ final class Store {
         o.put("endedAt", s.endedAt);
         o.put("updatedAt", s.updatedAt);
         o.put("closed", s.closed);
+        o.put("draft", s.draft);
+        o.put("carId", s.carId);
         o.put("odoStart", s.odoStart);
         o.put("odoEnd", s.odoEnd);
         o.put("cashStart", mapToJson(s.cashStart));
         o.put("cashEnd", mapToJson(s.cashEnd));
         o.put("kaspi", s.kaspi);
-        o.put("kaspiAvailable", s.kaspiAvailable);
+        o.put("kaspiStart", s.kaspiStart);
+        o.put("kaspiEnd", s.kaspiEnd);
+        o.put("inDriver", s.inDriver);
         o.put("note", s.note);
         o.put("parkId", s.parkId);
+        o.put("balanceStart", s.balanceStart);
+        o.put("balanceEnd", s.balanceEnd);
         o.put("aggGross", s.aggGross);
         o.put("aggNetFact", s.aggNetFact);
         o.put("aggWithdrawn", s.aggWithdrawn);
-        o.put("aggBalanceEnd", s.aggBalanceEnd);
+        o.put("withdrawCardId", s.withdrawCardId);
+        o.put("aggBalanceEnd", s.balanceEnd);
+
+        JSONArray wa = new JSONArray();
+        for (Withdrawal w : s.withdrawals) {
+            JSONObject wo = new JSONObject();
+            wo.put("cardId", w.cardId);
+            wo.put("amount", w.amount);
+            wa.put(wo);
+        }
+        o.put("withdrawals", wa);
 
         JSONArray ca = new JSONArray();
         for (CardAmount c : s.cardAmounts) {
             JSONObject co = new JSONObject();
             co.put("cardId", c.cardId);
-            co.put("available", c.available);
+            co.put("start", c.start);
+            co.put("end", c.end);
+            co.put("available", c.end);
             ca.put(co);
         }
         o.put("cardAmounts", ca);
@@ -559,18 +651,36 @@ final class Store {
         s.endedAt = o.optLong("endedAt", 0);
         s.updatedAt = o.optLong("updatedAt", s.startedAt);
         s.closed = o.optBoolean("closed", false);
+        s.draft = o.optBoolean("draft", false);
+        s.carId = o.optString("carId", "");
         s.odoStart = o.optDouble("odoStart", 0);
         s.odoEnd = o.optDouble("odoEnd", 0);
         s.cashStart = mapFrom(o.optJSONObject("cashStart"));
         s.cashEnd = mapFrom(o.optJSONObject("cashEnd"));
         s.kaspi = o.optDouble("kaspi", 0);
-        s.kaspiAvailable = o.optDouble("kaspiAvailable", 0);
+        s.kaspiStart = o.optDouble("kaspiStart", 0);
+        s.kaspiEnd = o.optDouble("kaspiEnd", o.optDouble("kaspiAvailable", 0));
+        s.inDriver = o.optDouble("inDriver", 0);
         s.note = o.optString("note", "");
         s.parkId = o.optString("parkId", "");
+        s.balanceStart = o.optDouble("balanceStart", 0);
+        s.balanceEnd = o.optDouble("balanceEnd", o.optDouble("aggBalanceEnd", 0));
         s.aggGross = o.optDouble("aggGross", 0);
         s.aggNetFact = o.optDouble("aggNetFact", 0);
         s.aggWithdrawn = o.optDouble("aggWithdrawn", 0);
-        s.aggBalanceEnd = o.optDouble("aggBalanceEnd", 0);
+        s.withdrawCardId = o.optString("withdrawCardId", "");
+
+        JSONArray wa = o.optJSONArray("withdrawals");
+        if (wa != null) {
+            for (int i = 0; i < wa.length(); i++) {
+                JSONObject wo = wa.optJSONObject(i);
+                if (wo == null) continue;
+                Withdrawal w = new Withdrawal();
+                w.cardId = wo.optString("cardId", "");
+                w.amount = wo.optDouble("amount", 0);
+                s.withdrawals.add(w);
+            }
+        }
 
         JSONArray ca = o.optJSONArray("cardAmounts");
         if (ca != null) {
@@ -579,7 +689,8 @@ final class Store {
                 if (co == null) continue;
                 CardAmount c = new CardAmount();
                 c.cardId = co.optString("cardId", "");
-                c.available = co.optDouble("available", 0);
+                c.end = co.optDouble("end", co.optDouble("available", 0));
+                c.start = co.optDouble("start", 0);
                 s.cardAmounts.add(c);
             }
         }
