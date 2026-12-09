@@ -35,7 +35,7 @@ public class FuelActivity extends Activity {
     }
 
     private void render() {
-        box = Ui.screen(this, "Заправки", Ui.TAB_FUEL);
+        box = Ui.screen(this, "Журнал заправок", Ui.TAB_FUEL);
         box.addView(Ui.muted(this, "Расход топлива считается между заправками «до полного бака»."));
 
         periodTabs();
@@ -149,6 +149,10 @@ public class FuelActivity extends Activity {
             String sub = Fmt.dateTime(f.at) + " · одометр " + Fmt.num1(f.odometer)
                     + (f.full ? " · до полного" : "") + " · " + sourceName(f);
             row.addView(Ui.muted(this, sub));
+
+            row.addView(Ui.link(this, "Удалить заправку", v -> Ui.confirm(this, "Удалить заправку?",
+                    head + "\n" + sub + "\n\nЗапись уйдёт из расходов смены.",
+                    "Удалить", () -> deleteFuel(f))));
 
             row.setOnLongClickListener(v -> {
                 Ui.confirm(this, "Удалить заправку?",

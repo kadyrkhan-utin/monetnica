@@ -64,6 +64,17 @@ public class SettingsAboutActivity extends Activity {
         Button check = Ui.ghost(this, "Проверить обновление", v -> checkUpdate());
         Ui.addButton(u, check);
         box.addView(u);
+
+        LinearLayout err = Ui.card(this);
+        err.addView(Ui.h2(this, "Ошибка в программе"));
+        err.addView(Ui.muted(this, "Программа пишет журнал ошибок. Отправьте его разработчику — "
+                + "по нему видно, что случилось."));
+        Button report = Ui.ghost(this, "Отправить журнал ошибок", v -> {
+            Diag.write(this, "по кнопке", null);
+            Diag.report(this);
+        });
+        Ui.addButton(err, report);
+        box.addView(err);
     }
 
     private void checkUpdate() {

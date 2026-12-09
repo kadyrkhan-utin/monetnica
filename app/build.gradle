@@ -22,8 +22,8 @@ android {
         // (документация Google: warning-dev-guidance). На Android 11 (ГУ) это ничего не меняет:
         // targetSdk влияет только на новые системы.
         targetSdk 35
-        versionCode 6
-        versionName '0.6'
+        versionCode 7
+        versionName '0.7'
     }
 
     signingConfigs {
@@ -53,7 +53,7 @@ android {
         abortOnError false
     }
 
-    // Имя файла сборки: Monetnica-0.6.apk (у debug — Monetnica-0.6-debug.apk).
+    // Имя файла сборки: Monetnica-0.7.apk (у debug — Monetnica-0.7-debug.apk).
     // Так в папке загрузок видно и программу, и версию, и не путаются сборки.
     applicationVariants.all { variant ->
         variant.outputs.all { output ->

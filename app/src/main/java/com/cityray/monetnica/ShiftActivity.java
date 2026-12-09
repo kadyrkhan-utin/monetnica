@@ -82,6 +82,26 @@ public class ShiftActivity extends Activity {
         }
         box.addView(start);
 
+        // Плитки быстрых действий: наличные, карты, расходы, заправка.
+        double fuelSum = 0;
+        for (FuelEntry fe : store.fuelForShift(shift.id)) fuelSum += fe.amount;
+        LinearLayout row1 = new LinearLayout(this);
+        row1.setOrientation(LinearLayout.HORIZONTAL);
+        addTile(row1, "Наличные", Fmt.money(Calc.cashSum(shift.cashStart)),
+                () -> startActivity(new Intent(this, CashActivity.class)
+                        .putExtra("mode", "start")
+                        .putExtra("part", "all")
+                        .putExtra("cash", CashActivity.dump(shift.cashStart))));
+        addTile(row1, "Карты", store.settings.enabledCards().size() + " шт.",
+                () -> startActivity(new Intent(this, IncomeJournalActivity.class)));
+        box.addView(row1);
+
+        LinearLayout row2 = new LinearLayout(this);
+        row2.setOrientation(LinearLayout.HORIZONTAL);
+        addTile(row2, "Расходы", Fmt.money(Calc.expensesSum(shift)), this::addExpenseDialog);
+        addTile(row2, "Заправка", Fmt.money(fuelSum), this::addFuelDialog);
+        box.addView(row2);
+
         LinearLayout inc = Ui.card(this);
         inc.addView(Ui.h2(this, "Доход"));
         valueRow(inc, "Оплата от пассажиров", shift.aggGross, 1);
@@ -121,6 +141,24 @@ public class ShiftActivity extends Activity {
         });
         Ui.addButton(end, close);
         box.addView(end);
+    }
+
+    private void addTile(LinearLayout row, String title, String value, final Runnable action) {
+        LinearLayout t = new LinearLayout(this);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.setPadding(Ui.pad(this), Ui.dp(this, 14), Ui.pad(this), Ui.dp(this, 14));
+        t.setBackground(Ui.rounded(Ui.cardBg, 0, 16, this));
+        t.setMinimumHeight(Ui.car ? Ui.dp(this, 132) : Ui.dp(this, 96));
+
+        t.addView(Ui.muted(this, title));
+        t.addView(Ui.h2(this, value));
+        t.setOnClickListener(v -> action.run());
+
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp.rightMargin = Ui.dp(this, 12);
+        lp.bottomMargin = Ui.dp(this, 12);
+        row.addView(t, lp);
     }
 
     private void valueRow(LinearLayout card, String label, double value, final int kind) {
@@ -454,24 +492,32 @@ public class ShiftActivity extends Activity {
         full.setChecked(C.FUEL_FULL.equals(store.settings.fuelMode));
         v.addView(full);
 
-        v.addView(Ui.muted(this, "Чем платили"));
+        v.addView(Ui.muted(this, "Чем платить"));
         final RadioGroup rg = new RadioGroup(this);
-        String[] srcNames = {"Наличные", "Карта", "Баланс " + store.settings.aggName};
-        String[] srcVals = {C.CASH, C.CARD, C.AGG_BALANCE};
-        for (int i = 0; i < srcNames.length; i++) {
+        final List<Card> payCards = store.settings.enabledCards();
+        String[] base = {"Наличные", store.settings.aggName};
+        for (int i = 0; i < base.length; i++) {
             RadioButton rb = new RadioButton(this);
             rb.setId(3000 + i);
-            rb.setText(srcNames[i]);
+            rb.setText(base[i]);
+            rb.setTextColor(Ui.textColor);
+            rg.addView(rb);
+        }
+        for (int i = 0; i < payCards.size(); i++) {
+            RadioButton rb = new RadioButton(this);
+            rb.setId(3100 + i);
+            rb.setText("Карта " + payCards.get(i).name);
             rb.setTextColor(Ui.textColor);
             rg.addView(rb);
         }
         rg.check(3000);
         v.addView(rg);
 
-        // Две величины связаны: литры × цена = сумма; правишь сумму — пересчитываются литры.
-        liters.addTextChangedListener(new TextWatcher() {
-            boolean busy = false;
+        // Две величины связаны: объём × цена = сумма. Правка одной пересчитывает другую,
+        // блокировка не даёт обработчикам зациклиться и не сбивает курсор.
+        final boolean[] lock = {false};
 
+        liters.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {
             }
 
@@ -479,19 +525,23 @@ public class ShiftActivity extends Activity {
             }
 
             public void afterTextChanged(Editable s) {
-                if (busy) return;
-                busy = true;
-                double l = Fmt.parse(s.toString());
-                double p = Fmt.parse(price.getText().toString());
-                if (l > 0 && p > 0) {
-                    amountView.setText(Fmt.num2(l * p).replace(",00", ""));
+                if (lock[0]) return;
+                lock[0] = true;
+                try {
+                    double l = Fmt.parse(s.toString());
+                    double p = Fmt.parse(price.getText().toString());
+                    if (l > 0 && p > 0) {
+                        String text = Fmt.num2(l * p).replace(",00", "");
+                        amountView.setText(text);
+                        amountView.setSelection(amountView.getText().length());
+                    }
+                } finally {
+                    lock[0] = false;
                 }
-                busy = false;
             }
         });
-        amountView.addTextChangedListener(new TextWatcher() {
-            boolean busy = false;
 
+        price.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {
             }
 
@@ -499,14 +549,43 @@ public class ShiftActivity extends Activity {
             }
 
             public void afterTextChanged(Editable s) {
-                if (busy) return;
-                busy = true;
-                double a = Fmt.parse(s.toString());
-                double p = Fmt.parse(price.getText().toString());
-                if (a > 0 && p > 0) {
-                    liters.setText(Fmt.num2(a / p).replace(",00", ""));
+                if (lock[0]) return;
+                lock[0] = true;
+                try {
+                    double p = Fmt.parse(s.toString());
+                    double l = Fmt.parse(liters.getText().toString());
+                    if (l > 0 && p > 0) {
+                        String text = Fmt.num2(l * p).replace(",00", "");
+                        amountView.setText(text);
+                        amountView.setSelection(amountView.getText().length());
+                    }
+                } finally {
+                    lock[0] = false;
                 }
-                busy = false;
+            }
+        });
+
+        amountView.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            public void afterTextChanged(Editable s) {
+                if (lock[0]) return;
+                lock[0] = true;
+                try {
+                    double a = Fmt.parse(s.toString());
+                    double p = Fmt.parse(price.getText().toString());
+                    if (a > 0 && p > 0) {
+                        String text = Fmt.num2(a / p).replace(",00", "");
+                        liters.setText(text);
+                        liters.setSelection(liters.getText().length());
+                    }
+                } finally {
+                    lock[0] = false;
+                }
             }
         });
 
@@ -534,7 +613,18 @@ public class ShiftActivity extends Activity {
                     f.amount = l * p;
                     f.odometer = o > 0 ? o : shift.odoStart;
                     f.full = full.isChecked();
-                    f.source = srcVals[rg.getCheckedRadioButtonId() - 3000];
+                    int checked = rg.getCheckedRadioButtonId();
+                    if (checked == 3001) {
+                        f.source = C.AGG_BALANCE;
+                        f.cardId = "";
+                    } else if (checked >= 3100) {
+                        f.source = C.CARD;
+                        int idx = checked - 3100;
+                        f.cardId = idx >= 0 && idx < payCards.size() ? payCards.get(idx).id : "";
+                    } else {
+                        f.source = C.CASH;
+                        f.cardId = "";
+                    }
                     f.at = System.currentTimeMillis();
                     store.fuel.add(f);
                     t.price = p;

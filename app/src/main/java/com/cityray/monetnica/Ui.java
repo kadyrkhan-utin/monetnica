@@ -119,6 +119,18 @@ final class Ui {
             fieldBg = Color.parseColor("#FFFBFBFA");
         }
 
+        // Цветовая схема: фон и текст общие, акцент меняется.
+        if (st.colorScheme == 1) {
+            accentColor = Color.parseColor(dark ? "#FF64B5F6" : "#FF1565C0");
+            onAccent = Color.parseColor(dark ? "#FF06131F" : "#FFFFFFFF");
+        } else if (st.colorScheme == 2) {
+            accentColor = Color.parseColor(dark ? "#FFCE93D8" : "#FF6A1B9A");
+            onAccent = Color.parseColor(dark ? "#FF1A0A20" : "#FFFFFFFF");
+        } else if (st.colorScheme == 3) {
+            accentColor = Color.parseColor(dark ? "#FFFFB74D" : "#FFC75B00");
+            onAccent = Color.parseColor(dark ? "#FF201505" : "#FFFFFFFF");
+        }
+
         Window w = a.getWindow();
         w.setStatusBarColor(bg);
         w.setNavigationBarColor(bg);
@@ -208,33 +220,46 @@ final class Ui {
     }
 
     private static View bottomBar(Activity a, int active) {
+        boolean labels = Store.get(a).settings.showTabLabels;
         LinearLayout bar = new LinearLayout(a);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setBackgroundColor(cardBg);
 
-        String[] names = {"Главная", "Смена", "Заправки", "Настройки"};
+        String[] names = {"Главная", "Смена", "Журналы", "Настройки"};
         int[] icons = {R.drawable.ic_tab_home, R.drawable.ic_tab_shift,
-                R.drawable.ic_tab_fuel, R.drawable.ic_tab_settings};
+                R.drawable.ic_tab_journals, R.drawable.ic_tab_settings};
         for (int i = 0; i < names.length; i++) {
             final int idx = i;
             LinearLayout col = new LinearLayout(a);
             col.setOrientation(LinearLayout.VERTICAL);
-            col.setGravity(Gravity.CENTER);
+            col.setGravity(Gravity.CENTER_HORIZONTAL);
             col.setMinimumHeight(tap(a));
             col.setContentDescription(names[i]);
 
             android.widget.ImageView icon = new android.widget.ImageView(a);
             icon.setImageResource(icons[i]);
             icon.setColorFilter(idx == active ? accentColor : mutedColor);
-            int iconDp = car ? 32 : 24;
-            col.addView(icon, new LinearLayout.LayoutParams(dp(a, iconDp), dp(a, iconDp)));
+            int iconDp = car ? 30 : 22;
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(a, iconDp), dp(a, iconDp));
+            ilp.topMargin = dp(a, 6);
+            ilp.gravity = Gravity.CENTER_HORIZONTAL;
+            col.addView(icon, ilp);
 
-            TextView label = new TextView(a);
-            label.setText(names[i]);
-            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, text(12, 20));
-            label.setTextColor(idx == active ? accentColor : mutedColor);
-            label.setPadding(0, dp(a, 2), 0, 0);
-            col.addView(label);
+            if (labels) {
+                TextView label = new TextView(a);
+                label.setText(names[i]);
+                label.setGravity(Gravity.CENTER);
+                label.setTextSize(TypedValue.COMPLEX_UNIT_SP, text(11, 18));
+                label.setTextColor(idx == active ? accentColor : mutedColor);
+                label.setPadding(0, dp(a, 2), 0, dp(a, 4));
+                LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                llp.gravity = Gravity.CENTER_HORIZONTAL;
+                col.addView(label, llp);
+            } else {
+                View gap = new View(a);
+                col.addView(gap, new LinearLayout.LayoutParams(1, dp(a, 8)));
+            }
 
             if (idx == active) {
                 GradientDrawable d = new GradientDrawable();
@@ -264,8 +289,8 @@ final class Ui {
             return;
         }
         if (tab == TAB_FUEL) {
-            if (a instanceof FuelActivity) return;
-            start(a, new Intent(a, FuelActivity.class));
+            if (a instanceof JournalsActivity) return;
+            start(a, new Intent(a, JournalsActivity.class));
             return;
         }
         if (tab == TAB_SETTINGS) {
@@ -274,8 +299,13 @@ final class Ui {
             return;
         }
         Shift active = Store.get(a).activeShift();
+        if (active == null) {
+            if (a instanceof ShiftStartActivity || a instanceof ShiftActivity) return;
+            start(a, new Intent(a, ShiftStartActivity.class));
+            return;
+        }
         Intent i = new Intent(a, ShiftActivity.class);
-        if (active != null) i.putExtra("shiftId", active.id);
+        i.putExtra("shiftId", active.id);
         if (a instanceof ShiftActivity) {
             Shift cur = a.getIntent() == null ? null
                     : Store.get(a).findShift(a.getIntent().getStringExtra("shiftId"));

@@ -77,6 +77,9 @@ public class ShiftCloseActivity extends Activity {
                 stepBalance();
                 break;
             case 4:
+                stepWithdraw();
+                break;
+            case 5:
                 stepCards();
                 break;
             default:
@@ -86,7 +89,7 @@ public class ShiftCloseActivity extends Activity {
     }
 
     private void header(String title, String hint) {
-        box.addView(Ui.muted(this, "Шаг " + (step + 1) + " из 6"));
+        box.addView(Ui.muted(this, "Шаг " + (step + 1) + " из 7"));
         box.addView(Ui.title(this, title));
         TextView h = Ui.muted(this, hint);
         h.setPadding(0, 0, 0, Ui.dp(this, 8));
@@ -178,7 +181,7 @@ public class ShiftCloseActivity extends Activity {
     // ---------- 4 ----------
 
     private void stepBalance() {
-        header("Яндекс Про", "Зафиксируйте остаток на балансе и, если выводили, отметьте вывод.");
+        header("Яндекс Про", "Сколько денег на балансе сейчас. Выводить или нет — следующий шаг.");
 
         LinearLayout c = Ui.card(this);
         final EditText e = Ui.number(this, "баланс на конец, ₸");
@@ -195,40 +198,34 @@ public class ShiftCloseActivity extends Activity {
             }
         });
         c.addView(e);
-
-        final EditText inDriver = Ui.number(this, "₸");
-        if (shift.inDriver > 0) inDriver.setText(Fmt.num1(shift.inDriver));
-        inDriver.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
-            }
-
-            public void onTextChanged(CharSequence s, int a, int b, int c) {
-            }
-
-            public void afterTextChanged(Editable s) {
-                shift.inDriver = Fmt.parse(s.toString());
-            }
-        });
-        TextView l = Ui.body(this, "Пополнение InDriver за смену");
-        l.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 4));
-        c.addView(l);
-        c.addView(inDriver);
-        c.addView(Ui.muted(this, "InDriver водители обычно только пополняют. Сумма идёт в расходы смены."));
+        c.addView(Ui.muted(this, "Это только фиксация остатка. Пополнение InDriver вносится расходом."));
         box.addView(c);
+        nav(null);
+    }
+
+    // ---------- 5. вывод ----------
+
+    private void stepWithdraw() {
+        header("Вывод денег", "Будешь выводить на карту? Если нет — деньги останутся на балансе.");
 
         LinearLayout w = Ui.card(this);
-        w.addView(Ui.h2(this, "Будешь выводить на карту?"));
+        w.addView(Ui.row(this, "На балансе", Fmt.money(shift.balanceEnd)));
+
         if (shift.withdrawals.isEmpty()) {
             w.addView(Ui.muted(this, "Выводов пока нет."));
+        } else {
+            w.addView(Ui.divider(this));
+            for (Withdrawal wd : shift.withdrawals) {
+                Card card = store.settings.cardById(wd.cardId);
+                w.addView(Ui.row(this, card == null ? "Карта" : card.name, Fmt.money(wd.amount)));
+            }
+            w.addView(Ui.row(this, "Всего выведено", Fmt.money(shift.aggWithdrawn)));
         }
-        for (Withdrawal wd : shift.withdrawals) {
-            Card card = store.settings.cardById(wd.cardId);
-            w.addView(Ui.row(this, card == null ? "Карта" : card.name, Fmt.money(wd.amount)));
-        }
+
         Button yes = Ui.button(this, "Да, вывести", v -> startActivityForResult(
                 new Intent(this, WithdrawActivity.class).putExtra("shiftId", shift.id), REQ_WITHDRAW));
         Button no = Ui.ghost(this, "Нет, дальше", v -> {
-            step = 4;
+            step = 5;
             store.save();
             render();
         });
@@ -274,7 +271,7 @@ public class ShiftCloseActivity extends Activity {
         Settings st = store.settings;
         Calc.Result r = Calc.shift(shift, st);
 
-        box.addView(Ui.muted(this, "Шаг 6 из 6"));
+        box.addView(Ui.muted(this, "Шаг 7 из 7"));
         box.addView(Ui.title(this, "Проверьте перед закрытием"));
 
         LinearLayout odo = Ui.card(this);
@@ -427,7 +424,7 @@ public class ShiftCloseActivity extends Activity {
         super.onActivityResult(req, res, data);
         if (res != RESULT_OK || data == null) return;
         if (req == REQ_WITHDRAW) {
-            step = 3;
+            step = 4;
             shift.recalcWithdrawn();
             render();
             return;

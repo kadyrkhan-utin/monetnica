@@ -326,6 +326,12 @@ class Settings {
 
     float uiScale = 1f;
     String orientation = "auto";
+    boolean showTabLabels = true;   // подписи под иконками нижнего меню
+    int colorScheme = 0;            // 0 зелёная, 1 синяя, 2 фиолетовая, 3 оранжевая
+
+    boolean logShowWeek = true;     // маска номеров в журнале смен
+    boolean logShowMonth = true;
+    boolean logShowYear = true;
 
     String currentCarId = "";
 

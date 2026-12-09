@@ -1,8 +1,8 @@
 {
-  "versionCode": 6,
-  "versionName": "0.6",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.6.apk",
-  "sha256": "f2d52b6e1b25be3e0134a49ebd1712e0cb78df4d4dd7f0053eb10eed718d434f",
-  "notes": "Мастера начала и закрытия смены, гараж автомобилей, парки с процентами, карты, InDriver",
-  "sizeBytes": 125356
+  "versionCode": 7,
+  "versionName": "0.7",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.7.apk",
+  "sha256": "3d02cdb90cd7bdc8013c636a579d6a628a5b0cdac24dc6a740c439cdc559c834",
+  "notes": "Журналы, номера смен, иконки меню, цветовые схемы, исправлен ввод в заправке",
+  "sizeBytes": 130468
 }

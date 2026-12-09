@@ -99,7 +99,44 @@ public class SettingsLookActivity extends Activity {
         box.addView(o);
 
         LinearLayout d = Ui.card(this);
-        d.addView(Ui.h2(this, "Что показывать"));
+        d.addView(Ui.h2(this, "Нижнее меню"));
+        final CheckBox labels = new CheckBox(this);
+        labels.setText("Показывать подписи под иконками");
+        labels.setTextColor(Ui.textColor);
+        labels.setChecked(store.settings.showTabLabels);
+        labels.setOnCheckedChangeListener((b, v) -> {
+            store.settings.showTabLabels = v;
+            store.save();
+            recreate();
+        });
+        d.addView(labels);
+        box.addView(d);
+
+        LinearLayout colors = Ui.card(this);
+        colors.addView(Ui.h2(this, "Цветовая схема"));
+        colors.addView(Ui.muted(this, "Меняется только акцент: кнопки, иконки, выделение."));
+        LinearLayout crow = new LinearLayout(this);
+        crow.setOrientation(LinearLayout.HORIZONTAL);
+        String[] schemeNames = {"Зелёная", "Синяя", "Фиолетовая", "Оранжевая"};
+        for (int i = 0; i < schemeNames.length; i++) {
+            final int idx = i;
+            boolean sel = store.settings.colorScheme == i;
+            Button b = chip(schemeNames[i], sel);
+            b.setOnClickListener(x -> {
+                store.settings.colorScheme = idx;
+                store.save();
+                recreate();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.rightMargin = Ui.dp(this, 4);
+            crow.addView(b, lp);
+        }
+        colors.addView(crow);
+        box.addView(colors);
+
+        LinearLayout disp = Ui.card(this);
+        disp.addView(Ui.h2(this, "Что показывать"));
         final CheckBox cons = new CheckBox(this);
         cons.setText("Расход топлива, единиц на 100 км");
         cons.setTextColor(Ui.textColor);

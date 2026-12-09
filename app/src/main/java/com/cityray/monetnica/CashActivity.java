@@ -113,7 +113,7 @@ public class CashActivity extends Activity {
 
             TextView name = Ui.body(this, Fmt.num(d));
             name.setTypeface(name.getTypeface(), android.graphics.Typeface.BOLD);
-            row.addView(name, new LinearLayout.LayoutParams(Ui.dp(this, 96),
+            row.addView(name, new LinearLayout.LayoutParams(Ui.dp(this, 84),
                     ViewGroup.LayoutParams.WRAP_CONTENT));
 
             TextView x = Ui.muted(this, "×");
@@ -122,12 +122,13 @@ public class CashActivity extends Activity {
 
             final EditText count = Ui.number(this, "0");
             count.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+            count.setGravity(android.view.Gravity.CENTER);
             row.addView(count, new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
             TextView sum = Ui.body(this, "");
             sum.setGravity(Gravity.END);
-            row.addView(sum, new LinearLayout.LayoutParams(Ui.dp(this, 120),
+            row.addView(sum, new LinearLayout.LayoutParams(Ui.dp(this, 96),
                     ViewGroup.LayoutParams.WRAP_CONTENT));
 
             Integer v = have.get(d);

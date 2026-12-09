@@ -211,6 +211,7 @@ final class Store {
         s.items.add(item("Связь и интернет", C.DRIVER, 0, C.CASH, true, false));
         s.items.add(item("Питание", C.DRIVER, 0, C.CASH, false, false));
         s.items.add(item("Штраф", C.FINE, 0, C.CASH, false, false));
+        s.items.add(item("Пополнение InDriver", C.DRIVER, 0, C.CARD, false, false));
 
         FuelType petrol = new FuelType();
         petrol.name = "Бензин";
@@ -327,6 +328,11 @@ final class Store {
         o.put("amortPerKm", s.amortPerKm);
         o.put("uiScale", s.uiScale);
         o.put("orientation", s.orientation);
+        o.put("showTabLabels", s.showTabLabels);
+        o.put("colorScheme", s.colorScheme);
+        o.put("logShowWeek", s.logShowWeek);
+        o.put("logShowMonth", s.logShowMonth);
+        o.put("logShowYear", s.logShowYear);
         o.put("notes", new JSONArray(s.notes));
         o.put("coins", new JSONArray(s.coins));
 
@@ -435,6 +441,11 @@ final class Store {
         s.amortPerKm = o.optDouble("amortPerKm", 0);
         s.uiScale = (float) o.optDouble("uiScale", 1);
         s.orientation = o.optString("orientation", "auto");
+        s.showTabLabels = o.optBoolean("showTabLabels", true);
+        s.colorScheme = o.optInt("colorScheme", 0);
+        s.logShowWeek = o.optBoolean("logShowWeek", true);
+        s.logShowMonth = o.optBoolean("logShowMonth", true);
+        s.logShowYear = o.optBoolean("logShowYear", true);
 
         ArrayList<Integer> notes = intList(o.optJSONArray("notes"));
         if (!notes.isEmpty()) s.notes = notes;

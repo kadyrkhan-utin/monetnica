@@ -144,7 +144,6 @@ public class MainActivity extends Activity {
 
     private void header() {
         LinearLayout c = Ui.card(this);
-        c.addView(Ui.title(this, "Монетница"));
         c.addView(Ui.muted(this, "10kz — Профсоюз Водителей Такси"));
 
         ArrayList<Link> visible = new ArrayList<>();
@@ -155,7 +154,8 @@ public class MainActivity extends Activity {
             c.addView(Ui.muted(this, "Ссылки сообщества не заданы."));
         }
         for (final Link l : visible) {
-            Button b = Ui.button(this, l.title, v -> openLink(l));
+            Button b = Ui.ghost(this, C.linkKindName(l.kind) + " · " + l.title, v -> openLink(l));
+            b.setTextColor(Ui.accentColor);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             lp.topMargin = Ui.dp(this, 8);
@@ -326,49 +326,23 @@ public class MainActivity extends Activity {
 
         LinearLayout c = Ui.card(this);
         c.addView(Ui.h2(this, "Смены"));
-        c.addView(Ui.muted(this, "Нажмите, чтобы открыть. Долгое нажатие — удалить."));
+        c.addView(Ui.muted(this, "Открывается журнал смен: номера, время, прибыль, удаление."));
 
         ArrayList<Shift> list = new ArrayList<>(real);
         java.util.Collections.sort(list, (a, b) -> Long.compare(b.startedAt, a.startedAt));
         int shown = 0;
         for (final Shift s : list) {
-            if (shown++ >= 40) break;
+            if (shown++ >= 3) break;
             Calc.Result r = Calc.shift(s, store.settings);
-            String head = Fmt.dateTime(s.startedAt) + " — "
-                    + (s.closed ? Fmt.dateTime(s.endedAt) : "идёт");
-            String tail = s.closed
-                    ? "Доход " + Fmt.money(r.revenue) + " · прибыль " + Fmt.money(r.profit)
-                    : "Не закрыта";
-
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.VERTICAL);
-            row.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 10));
-            TextView h = Ui.body(this, head);
-            h.setTypeface(h.getTypeface(), android.graphics.Typeface.BOLD);
-            row.addView(h);
-            TextView tv = Ui.muted(this, tail);
-            if (s.closed) tv.setTextColor(r.profit >= 0 ? Ui.accentColor : Ui.dangerColor);
-            row.addView(tv);
-            row.setOnClickListener(v -> {
-                Intent i = new Intent(this, ShiftActivity.class);
-                i.putExtra("shiftId", s.id);
-                startActivity(i);
-            });
-            row.setOnLongClickListener(v -> {
-                Ui.confirm(this, "Удалить смену?",
-                        "Смена от " + Fmt.dateTime(s.startedAt) + " и её заправки будут удалены.",
-                        "Удалить", () -> {
-                            store.deleteShift(s.id);
-                            render();
-                        });
-                return true;
-            });
-            c.addView(row);
-            View d = new View(this);
-            d.setBackgroundColor(Ui.strokeColor);
-            c.addView(d, new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, 1));
+            TextView line = Ui.body(this, Fmt.dateTime(s.startedAt) + " · " + Fmt.money(r.profit));
+            line.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 6));
+            line.setOnClickListener(v -> startActivity(new Intent(this, ShiftLogActivity.class)));
+            c.addView(line);
         }
+
+        Button journal = Ui.ghost(this, "Открыть журнал смен",
+                v -> startActivity(new Intent(this, ShiftLogActivity.class)));
+        Ui.addButton(c, journal);
         box.addView(c);
     }
 }
