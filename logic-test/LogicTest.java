@@ -14,6 +14,7 @@ public class LogicTest {
     public static void main(String[] args) throws Exception {
         testCash();
         testCashSplit();
+        testCurrency();
         testShift();
         testInDriverAndPark();
         testCommission();
@@ -75,9 +76,26 @@ public class LogicTest {
         m.put(500, 2);
         m.put(200, 3);
         m.put(50, 4);
-        eq("купюрами", 11000, Calc.cashNotes(m, st));
-        eq("монетами", 800, Calc.cashCoins(m, st));
+        eq("купюрами", 11000, Calc.notesSum(m, st.currency("KZT")));
+        eq("монетами", 800, Calc.coinsSum(m, st.currency("KZT")));
         eq("всего", 11800, Calc.cashSum(m));
+    }
+
+    private static void testCurrency() {
+        Settings st = Store.defaults();
+        Currency rub = st.currency("RUB");
+        rub.enabled = true;
+        rub.rate = 5.6;
+
+        Shift s = new Shift();
+        s.cash("KZT", true).put(10000, 1);
+        s.cash("RUB", true).put(1000, 2);
+
+        Calc.Result r = Calc.shift(s, st);
+        eq("тенге плюс рубли в тенге", 10000 + 2 * 1000 * 5.6, r.cashEndSum);
+        double[] row = r.cashByCurrency.get("RUB");
+        ok("рубли попали в разбивку", row != null && row[2] == 2000);
+        eq("тенге в разбивке", 10000, r.cashByCurrency.get("KZT")[2]);
     }
 
     private static void testInDriverAndPark() {
@@ -117,9 +135,9 @@ public class LogicTest {
         Shift s = new Shift();
         s.odoStart = 1000;
         s.odoEnd = 1300;
-        s.cashStart.put(10000, 2);              // 20 000
-        s.cashEnd.put(10000, 3);
-        s.cashEnd.put(5000, 1);                 // 35 000
+        s.cash("KZT", false).put(10000, 2);              // 20 000
+        s.cash("KZT", true).put(10000, 3);
+        s.cash("KZT", true).put(5000, 1);                 // 35 000
         s.expenses.add(exp("Аренда", C.CAR, 5000, C.CASH, false));
         s.expenses.add(exp("Мойка", C.CAR, 1000, C.CARD, false));
         s.expenses.add(exp("Штраф", C.FINE, 30000, C.CASH, false));
@@ -353,7 +371,7 @@ public class LogicTest {
 
         Shift s2 = d.shifts.get(0);
         eq("одометр начала", 1000, s2.odoStart);
-        eq("наличные конца", 35000, Calc.cashSum(s2.cashEnd));
+        eq("наличные конца", 35000, Calc.cashKzt(s2, true, d.settings));
         eq("kaspi доступно", 12345, s2.kaspiEnd);
         eq("выведено с баланса", 4090, s2.aggWithdrawn);
         eq("остаток на карте", 777, s2.cardAmounts.get(0).end);

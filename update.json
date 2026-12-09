@@ -1,8 +1,8 @@
 {
-  "versionCode": 7,
-  "versionName": "0.7",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.7.apk",
-  "sha256": "3d02cdb90cd7bdc8013c636a579d6a628a5b0cdac24dc6a740c439cdc559c834",
-  "notes": "Журналы, номера смен, иконки меню, цветовые схемы, исправлен ввод в заправке",
-  "sizeBytes": 130468
+  "versionCode": 8,
+  "versionName": "0.8",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.8.apk",
+  "sha256": "b17447998ebcf6f44469d9e3a331d11b1f1abc36fd1d6fa5e6f856c49df9fff6",
+  "notes": "Мультивалютная касса: тенге, рубли, сомы, юани с курсами",
+  "sizeBytes": 133100
 }

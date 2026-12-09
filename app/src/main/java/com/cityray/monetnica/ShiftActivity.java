@@ -75,8 +75,7 @@ public class ShiftActivity extends Activity {
         if (car != null) start.addView(Ui.row(this, "Автомобиль", car.title()));
         if (park != null) start.addView(Ui.row(this, "Таксопарк", park.name));
         start.addView(Ui.row(this, "Одометр", String.valueOf((long) shift.odoStart)));
-        start.addView(Ui.row(this, "Купюрами", Fmt.money(Calc.cashNotes(shift.cashStart, st))));
-        start.addView(Ui.row(this, "Монетами", Fmt.money(Calc.cashCoins(shift.cashStart, st))));
+        start.addView(Ui.row(this, "Наличными", Fmt.money(Calc.cashKzt(shift, false, st))));
         if (shift.balanceStart > 0) {
             start.addView(Ui.row(this, "Баланс " + st.aggName, Fmt.money(shift.balanceStart)));
         }
@@ -87,11 +86,11 @@ public class ShiftActivity extends Activity {
         for (FuelEntry fe : store.fuelForShift(shift.id)) fuelSum += fe.amount;
         LinearLayout row1 = new LinearLayout(this);
         row1.setOrientation(LinearLayout.HORIZONTAL);
-        addTile(row1, "Наличные", Fmt.money(Calc.cashSum(shift.cashStart)),
+        addTile(row1, "Наличные", Fmt.money(Calc.cashKzt(shift, false, st)),
                 () -> startActivity(new Intent(this, CashActivity.class)
+                        .putExtra("shiftId", shift.id)
                         .putExtra("mode", "start")
-                        .putExtra("part", "all")
-                        .putExtra("cash", CashActivity.dump(shift.cashStart))));
+                        .putExtra("part", "all")));
         addTile(row1, "Карты", store.settings.enabledCards().size() + " шт.",
                 () -> startActivity(new Intent(this, IncomeJournalActivity.class)));
         box.addView(row1);
@@ -264,8 +263,12 @@ public class ShiftActivity extends Activity {
         LinearLayout inc = Ui.card(this);
         inc.addView(Ui.h2(this, "Доход"));
         inc.addView(Ui.row(this, "Наличными", Fmt.money(r.cashRevenue)));
-        inc.addView(Ui.muted(this, "купюрами " + Fmt.money(r.cashNotesEnd)
-                + ", монетами " + Fmt.money(r.cashCoinsEnd)));
+        for (Currency cur : st.enabledCurrencies()) {
+            double[] v = r.cashByCurrency.get(cur.code);
+            if (v == null || (v[2] == 0 && v[3] == 0)) continue;
+            inc.addView(Ui.muted(this, cur.code + ": купюрами " + Fmt.num(v[2])
+                    + ", монетами " + Fmt.num(v[3]) + " " + cur.symbol));
+        }
         inc.addView(Ui.row(this, "Kaspi", Fmt.money(r.kaspi)));
         inc.addView(Ui.row(this, "Из " + st.aggName, Fmt.money(r.appNet)));
         inc.addView(Ui.divider(this));

@@ -13,11 +13,12 @@ import android.widget.TextView;
 
 import java.util.ArrayList;
 
-/** Расходы и номиналы: статьи расходов и деньги для подсчёта. */
+/** Расходы и номиналы: статьи расходов и деньги для подсчёта по каждой валюте. */
 public class SettingsExpensesActivity extends Activity {
 
     private Store store;
     private LinearLayout box;
+    private String denomCurrency = "KZT";
 
     @Override
     protected void onCreate(Bundle b) {
@@ -34,7 +35,11 @@ public class SettingsExpensesActivity extends Activity {
 
     private void render() {
         box = Ui.screen(this, "Расходы и номиналы", -1);
+        expensesCard();
+        denominationsCard();
+    }
 
+    private void expensesCard() {
         LinearLayout c = Ui.card(this);
         c.addView(Ui.h2(this, "Статьи расходов"));
         c.addView(Ui.muted(this, "«Каждую смену» — подставляется сама. «Зависит от пробега» — идёт в ₸/км."));
@@ -74,11 +79,42 @@ public class SettingsExpensesActivity extends Activity {
         Button add = Ui.ghost(this, "+ Статья расхода", v -> itemDialog(null));
         Ui.addButton(c, add);
         box.addView(c);
+    }
 
-        // Номиналы: два столбца рядом
+    private void denominationsCard() {
         LinearLayout d = Ui.card(this);
         d.addView(Ui.h2(this, "Номиналы в подсчёте"));
-        d.addView(Ui.muted(this, "Снимите галочку с того, чем не пользуетесь."));
+        d.addView(Ui.muted(this, "Выберите валюту, затем отметьте, чем реально пользуетесь."));
+
+        LinearLayout tabs = new LinearLayout(this);
+        tabs.setOrientation(LinearLayout.HORIZONTAL);
+        for (final Currency c : store.settings.enabledCurrencies()) {
+            boolean sel = c.code.equals(denomCurrency);
+            Button b = new Button(this);
+            b.setText(c.code);
+            b.setAllCaps(false);
+            b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 22 : 14);
+            b.setTextColor(sel ? Ui.onAccent : Ui.textColor);
+            b.setBackground(Ui.rounded(sel ? Ui.accentColor : Ui.fieldBg,
+                    sel ? 0 : Ui.strokeColor, 12, this));
+            b.setMinHeight(Ui.dp(this, Ui.car ? 64 : 44));
+            b.setMinimumHeight(Ui.dp(this, Ui.car ? 64 : 44));
+            b.setOnClickListener(v -> {
+                denomCurrency = c.code;
+                render();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.rightMargin = Ui.dp(this, 6);
+            tabs.addView(b, lp);
+        }
+        d.addView(tabs);
+
+        Currency cur = store.settings.currency(denomCurrency);
+        if (cur == null) {
+            box.addView(d);
+            return;
+        }
 
         LinearLayout cols = new LinearLayout(this);
         cols.setOrientation(LinearLayout.HORIZONTAL);
@@ -86,33 +122,37 @@ public class SettingsExpensesActivity extends Activity {
         LinearLayout left = new LinearLayout(this);
         left.setOrientation(LinearLayout.VERTICAL);
         left.addView(Ui.body(this, "Купюры"));
-        int[] noteSet = {20000, 10000, 5000, 2000, 1000, 500};
-        for (int denom : noteSet) left.addView(denomCheck(denom, store.settings.notes));
+        for (int denom : new int[]{20000, 10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10, 5, 1}) {
+            left.addView(denomCheck(denom, cur, true));
+        }
 
         LinearLayout right = new LinearLayout(this);
         right.setOrientation(LinearLayout.VERTICAL);
         right.addView(Ui.body(this, "Монеты"));
-        int[] coinSet = {200, 100, 50, 20, 10, 5, 2, 1};
-        for (int denom : coinSet) right.addView(denomCheck(denom, store.settings.coins));
+        for (int denom : new int[]{20000, 10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10, 5, 2, 1}) {
+            right.addView(denomCheck(denom, cur, false));
+        }
 
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        cols.addView(left, lp);
+        cols.addView(left, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         cols.addView(right, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         d.addView(cols);
         box.addView(d);
     }
 
-    private CheckBox denomCheck(final int denom, final ArrayList<Integer> list) {
+    private CheckBox denomCheck(final int denom, final Currency cur, final boolean notesColumn) {
+        final ArrayList<Integer> list = notesColumn ? cur.notes : cur.coins;
         CheckBox cb = new CheckBox(this);
-        cb.setText(Fmt.num(denom) + " ₸");
+        cb.setText(Fmt.num(denom) + " " + cur.symbol);
         cb.setTextColor(Ui.textColor);
-        cb.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 16);
+        cb.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 22 : 15);
         cb.setChecked(list.contains(denom));
         cb.setOnCheckedChangeListener((b, checked) -> {
+            ArrayList<Integer> other = notesColumn ? cur.coins : cur.notes;
             if (checked) {
                 if (!list.contains(denom)) list.add(denom);
+                other.remove(Integer.valueOf(denom));
             } else {
                 list.remove(Integer.valueOf(denom));
             }

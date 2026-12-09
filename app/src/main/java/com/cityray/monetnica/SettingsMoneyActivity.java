@@ -107,6 +107,60 @@ public class SettingsMoneyActivity extends Activity {
         Button addCard = Ui.ghost(this, "+ Карта", v -> startActivity(new Intent(this, CardFormActivity.class)));
         Ui.addButton(cards, addCard);
         box.addView(cards);
+
+        currencies();
+    }
+
+    // ---------- валюты ----------
+
+    private void currencies() {
+        LinearLayout c = Ui.card(this);
+        c.addView(Ui.h2(this, "Валюты кассы"));
+        c.addView(Ui.muted(this, "Включите те, в которых принимаете наличные. Курс нужен, "
+                + "чтобы итоги смены считались в тенге."));
+
+        for (final Currency cur : store.settings.currencies) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            row.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 6));
+
+            final android.widget.CheckBox on = new android.widget.CheckBox(this);
+            on.setText(cur.code + " " + cur.symbol
+                    + (cur.rate == 1 ? "" : " · " + Fmt.num2(cur.rate) + " ₸"));
+            on.setTextColor(Ui.textColor);
+            on.setChecked(cur.enabled);
+            on.setOnCheckedChangeListener((b, v) -> {
+                cur.enabled = v;
+                store.save();
+            });
+            row.addView(on, new LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+            if (!"KZT".equals(cur.code)) {
+                row.addView(Ui.link(this, "курс", v -> rateDialog(cur)));
+            }
+            c.addView(row);
+        }
+        box.addView(c);
+    }
+
+    private void rateDialog(final Currency cur) {
+        final EditText rate = Ui.number(this, "тенге за 1 " + cur.code);
+        rate.setText(Fmt.num2(cur.rate));
+        Ui.dialog(this).setTitle("Курс " + cur.code).setView(rate)
+                .setMessage("Сколько тенге стоит одна единица валюты. Обновляйте вручную.")
+                .setNegativeButton("Отмена", null)
+                .setPositiveButton("Сохранить", (d, w) -> {
+                    double v = Fmt.parse(rate.getText().toString());
+                    if (v <= 0) {
+                        Ui.toast(this, "Курс должен быть больше нуля");
+                        return;
+                    }
+                    cur.rate = v;
+                    store.save();
+                    render();
+                }).show();
     }
 
     private void addPark() {

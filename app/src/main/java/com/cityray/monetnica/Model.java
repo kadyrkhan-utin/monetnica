@@ -210,6 +210,20 @@ class Card {
     boolean enabled = true;
 }
 
+/** Валюта кассы: код, знак, курс к тенге и свои номиналы. */
+class Currency {
+    String code = "KZT";
+    String symbol = "₸";
+    double rate = 1;          // сколько тенге за одну единицу
+    boolean enabled = false;
+    ArrayList<Integer> notes = new ArrayList<>();
+    ArrayList<Integer> coins = new ArrayList<>();
+
+    String title() {
+        return code + " " + symbol;
+    }
+}
+
 /** Остаток на карте в смене: на начало и на конец. */
 class CardAmount {
     String cardId = "";
@@ -248,8 +262,19 @@ class Shift {
     double odoStart = 0;
     double odoEnd = 0;
 
-    LinkedHashMap<Integer, Integer> cashStart = new LinkedHashMap<>();
-    LinkedHashMap<Integer, Integer> cashEnd = new LinkedHashMap<>();
+    /** Касса по валютам: код валюты -> номинал -> количество. */
+    LinkedHashMap<String, LinkedHashMap<Integer, Integer>> cashStart = new LinkedHashMap<>();
+    LinkedHashMap<String, LinkedHashMap<Integer, Integer>> cashEnd = new LinkedHashMap<>();
+
+    LinkedHashMap<Integer, Integer> cash(String currency, boolean end) {
+        LinkedHashMap<String, LinkedHashMap<Integer, Integer>> src = end ? cashEnd : cashStart;
+        LinkedHashMap<Integer, Integer> m = src.get(currency);
+        if (m == null) {
+            m = new LinkedHashMap<>();
+            src.put(currency, m);
+        }
+        return m;
+    }
 
     double kaspi = 0;          // переводы Kaspi за смену
     double kaspiStart = 0;     // «На Kaspi доступно» на начало
@@ -337,6 +362,7 @@ class Settings {
 
     ArrayList<Integer> notes = new ArrayList<>();
     ArrayList<Integer> coins = new ArrayList<>();
+    ArrayList<Currency> currencies = new ArrayList<>();
 
     ArrayList<ExpenseItem> items = new ArrayList<>();
     ArrayList<FuelType> fuels = new ArrayList<>();
@@ -368,6 +394,33 @@ class Settings {
     Car carById(String id) {
         for (Car c : cars) if (c.id.equals(id)) return c;
         return null;
+    }
+
+    Currency currency(String code) {
+        for (Currency c : currencies) if (c.code.equals(code)) return c;
+        return null;
+    }
+
+    /** Включённые валюты; если ни одна не включена — только тенге. */
+    ArrayList<Currency> enabledCurrencies() {
+        ArrayList<Currency> out = new ArrayList<>();
+        for (Currency c : currencies) if (c.enabled) out.add(c);
+        if (out.isEmpty()) {
+            Currency kzt = currency("KZT");
+            if (kzt != null) out.add(kzt);
+        }
+        return out;
+    }
+
+    double rate(String code) {
+        Currency c = currency(code);
+        return c == null || c.rate <= 0 ? 1 : c.rate;
+    }
+
+    /** Знак валюты для подписи суммы. */
+    String symbol(String code) {
+        Currency c = currency(code);
+        return c == null ? code : c.symbol;
     }
 
     ArrayList<Card> enabledCards() {

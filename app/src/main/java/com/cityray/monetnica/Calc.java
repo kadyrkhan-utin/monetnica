@@ -37,32 +37,42 @@ final class Calc {
         return n;
     }
 
-    /** Купюра это или монета: по списку номиналов из настроек, иначе 500 и выше — купюра. */
-    private static boolean isNote(int denom, Settings st) {
-        if (st == null) return denom >= 500;
-        if (st.notes.contains(denom)) return true;
-        if (st.coins.contains(denom)) return false;
+    /** Купюра это или монета: по списку номиналов валюты, иначе 500 и выше — купюра. */
+    private static boolean isNote(int denom, Currency c) {
+        if (c == null) return denom >= 500;
+        if (c.notes.contains(denom)) return true;
+        if (c.coins.contains(denom)) return false;
         return denom >= 500;
     }
 
-    static double cashNotes(Map<Integer, Integer> m, Settings st) {
+    static double notesSum(Map<Integer, Integer> m, Currency c) {
         if (m == null) return 0;
         double sum = 0;
         for (Map.Entry<Integer, Integer> e : m.entrySet()) {
             int count = e.getValue() == null ? 0 : e.getValue();
-            if (count > 0 && isNote(e.getKey(), st)) sum += e.getKey() * (double) count;
+            if (count > 0 && isNote(e.getKey(), c)) sum += e.getKey() * (double) count;
         }
         return sum;
     }
 
-    static double cashCoins(Map<Integer, Integer> m, Settings st) {
+    static double coinsSum(Map<Integer, Integer> m, Currency c) {
         if (m == null) return 0;
         double sum = 0;
         for (Map.Entry<Integer, Integer> e : m.entrySet()) {
             int count = e.getValue() == null ? 0 : e.getValue();
-            if (count > 0 && !isNote(e.getKey(), st)) sum += e.getKey() * (double) count;
+            if (count > 0 && !isNote(e.getKey(), c)) sum += e.getKey() * (double) count;
         }
         return sum;
+    }
+
+    /** Касса в тенге по курсам: сумма по всем включённым валютам. */
+    static double cashKzt(Shift s, boolean end, Settings st) {
+        double total = 0;
+        for (Currency c : st.enabledCurrencies()) {
+            Map<Integer, Integer> m = end ? s.cashEnd.get(c.code) : s.cashStart.get(c.code);
+            total += cashSum(m) * st.rate(c.code);
+        }
+        return total;
     }
 
     // ---------- расходы ----------
@@ -175,7 +185,6 @@ final class Calc {
 
     static final class Result {
         double cashStartSum, cashEndSum, cashCashOut, cashRevenue;
-        double cashNotesStart, cashCoinsStart, cashNotesEnd, cashCoinsEnd;
         double kaspi, kaspiDelta, appNet;
         double revenue;
         double expensesOther, expensesTotal;
@@ -186,6 +195,8 @@ final class Calc {
         double variableExpenses;
         double[] byCat = new double[3];
         Agg agg = new Agg();
+        /** Валюта -> {купюры начало, монеты начало, купюры конец, монеты конец} в единицах валюты. */
+        java.util.LinkedHashMap<String, double[]> cashByCurrency = new java.util.LinkedHashMap<>();
         boolean hasData;
     }
 
@@ -194,12 +205,15 @@ final class Calc {
         r.hasData = s != null;
         if (s == null) return r;
 
-        r.cashStartSum = cashSum(s.cashStart);
-        r.cashEndSum = cashSum(s.cashEnd);
-        r.cashNotesStart = cashNotes(s.cashStart, st);
-        r.cashCoinsStart = cashCoins(s.cashStart, st);
-        r.cashNotesEnd = cashNotes(s.cashEnd, st);
-        r.cashCoinsEnd = cashCoins(s.cashEnd, st);
+        for (Currency c : st.enabledCurrencies()) {
+            double ns = notesSum(s.cashStart.get(c.code), c);
+            double cs = coinsSum(s.cashStart.get(c.code), c);
+            double ne = notesSum(s.cashEnd.get(c.code), c);
+            double ce = coinsSum(s.cashEnd.get(c.code), c);
+            r.cashByCurrency.put(c.code, new double[]{ns, cs, ne, ce});
+            r.cashStartSum += (ns + cs) * c.rate;
+            r.cashEndSum += (ne + ce) * c.rate;
+        }
         r.cashCashOut = expensesCash(s);
         r.cashRevenue = r.cashEndSum - r.cashStartSum + r.cashCashOut;
 

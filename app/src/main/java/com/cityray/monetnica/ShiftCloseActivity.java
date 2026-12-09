@@ -159,11 +159,15 @@ public class ShiftCloseActivity extends Activity {
     }
 
     private void cashCard(final boolean notes) {
+        Settings st = store.settings;
         LinearLayout c = Ui.card(this);
-        c.addView(Ui.row(this, notes ? "Купюрами" : "Монетами",
-                Fmt.money(notes ? Calc.cashNotes(shift.cashEnd, store.settings)
-                        : Calc.cashCoins(shift.cashEnd, store.settings))));
-        c.addView(Ui.row(this, "Всего наличными", Fmt.money(Calc.cashSum(shift.cashEnd))));
+        for (Currency cur : st.enabledCurrencies()) {
+            LinkedHashMap<Integer, Integer> m = shift.cash(cur.code, true);
+            double v = notes ? Calc.notesSum(m, cur) : Calc.coinsSum(m, cur);
+            c.addView(Ui.row(this, cur.code + " · " + (notes ? "купюры" : "монеты"),
+                    Fmt.num(v) + " " + cur.symbol));
+        }
+        c.addView(Ui.row(this, "Всего наличными", Fmt.money(Calc.cashKzt(shift, true, st))));
         Button count = Ui.ghost(this, notes ? "Посчитать купюры" : "Посчитать монеты",
                 v -> openCash(notes));
         Ui.addButton(c, count);
@@ -172,7 +176,7 @@ public class ShiftCloseActivity extends Activity {
 
     private void openCash(boolean notes) {
         Intent i = new Intent(this, CashActivity.class);
-        i.putExtra("cash", CashActivity.dump(shift.cashEnd));
+        i.putExtra("shiftId", shift.id);
         i.putExtra("mode", "end");
         i.putExtra("part", notes ? "notes" : "coins");
         startActivityForResult(i, notes ? REQ_NOTES : REQ_COINS);
@@ -283,8 +287,12 @@ public class ShiftCloseActivity extends Activity {
 
         LinearLayout cash = Ui.card(this);
         cash.addView(Ui.h2(this, "Наличные"));
-        cash.addView(Ui.row(this, "Купюрами сейчас", Fmt.money(r.cashNotesEnd)));
-        cash.addView(Ui.row(this, "Монетами сейчас", Fmt.money(r.cashCoinsEnd)));
+        for (Currency cur : st.enabledCurrencies()) {
+            double[] v = r.cashByCurrency.get(cur.code);
+            if (v == null || (v[2] == 0 && v[3] == 0)) continue;
+            cash.addView(Ui.row(this, cur.code + " купюрами", Fmt.num(v[2]) + " " + cur.symbol));
+            cash.addView(Ui.row(this, cur.code + " монетами", Fmt.num(v[3]) + " " + cur.symbol));
+        }
         cash.addView(Ui.row(this, "Всего на руках", Fmt.money(r.cashEndSum)));
         cash.addView(Ui.row(this, "Было в начале", Fmt.money(r.cashStartSum)));
         double cashDelta = r.cashEndSum - r.cashStartSum;
@@ -422,24 +430,18 @@ public class ShiftCloseActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
-        if (res != RESULT_OK || data == null) return;
+        if (res != RESULT_OK) return;
         if (req == REQ_WITHDRAW) {
             step = 4;
             shift.recalcWithdrawn();
             render();
             return;
         }
-        LinkedHashMap<Integer, Integer> m = CashActivity.parse(data.getStringExtra("cash"));
+        store.save();
         if (req == REQ_NOTES) {
-            shift.cashEnd.keySet().removeIf(Settings::isNote);
-            shift.cashEnd.putAll(m);
-            store.save();
             step = 2;
             render();
         } else if (req == REQ_COINS) {
-            shift.cashEnd.keySet().removeIf(d -> !Settings.isNote(d));
-            shift.cashEnd.putAll(m);
-            store.save();
             step = 3;
             render();
         }

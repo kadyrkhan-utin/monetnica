@@ -228,7 +228,32 @@ final class Store {
         s.links.add(link(C.L_INSTAGRAM, "10kz в Instagram", "", true));
         s.links.add(link(C.L_YOUTUBE, "10kz на YouTube", "", true));
 
+        s.currencies.add(currency("KZT", "₸", 1, true,
+                new int[]{20000, 10000, 5000, 2000, 1000, 500},
+                new int[]{200, 100, 50, 20, 10, 5, 2, 1}));
+        s.currencies.add(currency("RUB", "₽", 5.6, false,
+                new int[]{5000, 2000, 1000, 500, 200, 100},
+                new int[]{10, 5, 2, 1}));
+        s.currencies.add(currency("KGS", "сом", 0.55, false,
+                new int[]{5000, 1000, 500, 200, 100, 50, 20},
+                new int[]{10, 5, 1}));
+        s.currencies.add(currency("CNY", "¥", 68, false,
+                new int[]{100, 50, 20, 10, 5, 1},
+                new int[]{}));
+
         return s;
+    }
+
+    private static Currency currency(String code, String symbol, double rate, boolean enabled,
+                                     int[] notes, int[] coins) {
+        Currency c = new Currency();
+        c.code = code;
+        c.symbol = symbol;
+        c.rate = rate;
+        c.enabled = enabled;
+        for (int v : notes) c.notes.add(v);
+        for (int v : coins) c.coins.add(v);
+        return c;
     }
 
     private static Link link(String kind, String title, String url, boolean visible) {
@@ -417,6 +442,19 @@ final class Store {
             links.put(lo);
         }
         o.put("links", links);
+
+        JSONArray curs = new JSONArray();
+        for (Currency c : s.currencies) {
+            JSONObject co = new JSONObject();
+            co.put("code", c.code);
+            co.put("symbol", c.symbol);
+            co.put("rate", c.rate);
+            co.put("enabled", c.enabled);
+            co.put("notes", new JSONArray(c.notes));
+            co.put("coins", new JSONArray(c.coins));
+            curs.put(co);
+        }
+        o.put("currencies", curs);
         return o;
     }
 
@@ -577,6 +615,31 @@ final class Store {
             }
             s.links = list;
         }
+
+        JSONArray curs = o.optJSONArray("currencies");
+        if (curs != null) {
+            ArrayList<Currency> list = new ArrayList<>();
+            for (int i = 0; i < curs.length(); i++) {
+                JSONObject co = curs.optJSONObject(i);
+                if (co == null) continue;
+                Currency c = new Currency();
+                c.code = co.optString("code", "KZT");
+                c.symbol = co.optString("symbol", "₸");
+                c.rate = co.optDouble("rate", 1);
+                c.enabled = co.optBoolean("enabled", false);
+                c.notes = intList(co.optJSONArray("notes"));
+                c.coins = intList(co.optJSONArray("coins"));
+                list.add(c);
+            }
+            if (!list.isEmpty()) s.currencies = list;
+        } else {
+            // Старый файл: номиналы были общие, теперь они у тенге.
+            Currency kzt = s.currency("KZT");
+            if (kzt != null) {
+                if (!s.notes.isEmpty()) kzt.notes = new ArrayList<>(s.notes);
+                if (!s.coins.isEmpty()) kzt.coins = new ArrayList<>(s.coins);
+            }
+        }
         return s;
     }
 
@@ -601,8 +664,8 @@ final class Store {
         o.put("carId", s.carId);
         o.put("odoStart", s.odoStart);
         o.put("odoEnd", s.odoEnd);
-        o.put("cashStart", mapToJson(s.cashStart));
-        o.put("cashEnd", mapToJson(s.cashEnd));
+        o.put("cashStart", cashToJson(s.cashStart));
+        o.put("cashEnd", cashToJson(s.cashEnd));
         o.put("kaspi", s.kaspi);
         o.put("kaspiStart", s.kaspiStart);
         o.put("kaspiEnd", s.kaspiEnd);
@@ -666,8 +729,8 @@ final class Store {
         s.carId = o.optString("carId", "");
         s.odoStart = o.optDouble("odoStart", 0);
         s.odoEnd = o.optDouble("odoEnd", 0);
-        s.cashStart = mapFrom(o.optJSONObject("cashStart"));
-        s.cashEnd = mapFrom(o.optJSONObject("cashEnd"));
+        s.cashStart = cashFrom(o.optJSONObject("cashStart"));
+        s.cashEnd = cashFrom(o.optJSONObject("cashEnd"));
         s.kaspi = o.optDouble("kaspi", 0);
         s.kaspiStart = o.optDouble("kaspiStart", 0);
         s.kaspiEnd = o.optDouble("kaspiEnd", o.optDouble("kaspiAvailable", 0));
@@ -727,8 +790,42 @@ final class Store {
         return s;
     }
 
-    private static JSONObject mapToJson(LinkedHashMap<Integer, Integer> m) throws Exception {
-        JSONObject o = new JSONObject();
+    private static JSONObject cashToJson(LinkedHashMap<String, LinkedHashMap<Integer, Integer>> m)
+            throws Exception {
+        JSONObject out = new JSONObject();
+        for (String cur : m.keySet()) out.put(cur, mapToJson(m.get(cur)));
+        return out;
+    }
+
+    /** Читает и новый формат («KZT»: {номинал: число}), и старый (плоский, считался тенге). */
+    private static LinkedHashMap<String, LinkedHashMap<Integer, Integer>> cashFrom(JSONObject o) {
+        LinkedHashMap<String, LinkedHashMap<Integer, Integer>> out = new LinkedHashMap<>();
+        if (o == null || o.length() == 0) return out;
+
+        boolean flat = true;
+        Iterator<String> probe = o.keys();
+        while (probe.hasNext()) {
+            try {
+                Integer.parseInt(probe.next());
+            } catch (Exception e) {
+                flat = false;
+                break;
+            }
+        }
+        if (flat) {
+            out.put("KZT", mapFrom(o));
+            return out;
+        }
+        Iterator<String> it = o.keys();
+        while (it.hasNext()) {
+            String cur = it.next();
+            JSONObject m = o.optJSONObject(cur);
+            if (m != null) out.put(cur, mapFrom(m));
+        }
+        return out;
+    }
+
+    private static JSONObject mapToJson(LinkedHashMap<Integer, Integer> m) throws Exception {        JSONObject o = new JSONObject();
         for (Integer k : m.keySet()) o.put(String.valueOf(k), m.get(k));
         return o;
     }

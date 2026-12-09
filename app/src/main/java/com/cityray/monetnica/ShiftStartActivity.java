@@ -215,12 +215,15 @@ public class ShiftStartActivity extends Activity {
     }
 
     private void cashCard(final boolean notes) {
+        Settings st = store.settings;
         LinearLayout c = Ui.card(this);
-        double notesSum = Calc.cashNotes(shift.cashStart, store.settings);
-        double coinsSum = Calc.cashCoins(shift.cashStart, store.settings);
-        c.addView(Ui.row(this, notes ? "Купюрами" : "Монетами",
-                Fmt.money(notes ? notesSum : coinsSum)));
-        c.addView(Ui.row(this, "Всего наличными", Fmt.money(Calc.cashSum(shift.cashStart))));
+        for (Currency cur : st.enabledCurrencies()) {
+            LinkedHashMap<Integer, Integer> m = shift.cash(cur.code, false);
+            double v = notes ? Calc.notesSum(m, cur) : Calc.coinsSum(m, cur);
+            c.addView(Ui.row(this, cur.code + " · " + (notes ? "купюры" : "монеты"),
+                    Fmt.num(v) + " " + cur.symbol));
+        }
+        c.addView(Ui.row(this, "Всего наличными", Fmt.money(Calc.cashKzt(shift, false, st))));
         Button count = Ui.ghost(this, notes ? "Посчитать купюры" : "Посчитать монеты",
                 v -> openCash(notes ? REQ_CASH_NOTES : REQ_CASH_COINS, notes));
         Ui.addButton(c, count);
@@ -229,7 +232,7 @@ public class ShiftStartActivity extends Activity {
 
     private void openCash(int req, boolean notes) {
         Intent i = new Intent(this, CashActivity.class);
-        i.putExtra("cash", CashActivity.dump(shift.cashStart));
+        i.putExtra("shiftId", shift.id);
         i.putExtra("mode", "start");
         i.putExtra("part", notes ? "notes" : "coins");
         startActivityForResult(i, req);
@@ -383,18 +386,12 @@ public class ShiftStartActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
-        if (res != RESULT_OK || data == null) return;
-        LinkedHashMap<Integer, Integer> m = CashActivity.parse(data.getStringExtra("cash"));
+        if (res != RESULT_OK) return;
+        store.save();
         if (req == REQ_CASH_NOTES) {
-            shift.cashStart.keySet().removeIf(d -> Settings.isNote(d));
-            shift.cashStart.putAll(m);
-            store.save();
             step = 3;
             render();
         } else if (req == REQ_CASH_COINS) {
-            shift.cashStart.keySet().removeIf(d -> !Settings.isNote(d));
-            shift.cashStart.putAll(m);
-            store.save();
             step = 4;
             render();
         }

@@ -18,93 +18,139 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Подсчёт наличности по номиналам. Мастер показывает купюры и монеты отдельными экранами
- * (part = "notes" | "coins"), режим "all" оставлен для старых вызовов.
+ * Подсчёт наличности: купюры и монеты отдельными экранами, валюты — переключателем сверху.
+ * Пишет прямо в смену, поэтому возврат назад и смена приложения ввод не теряют.
  */
 public class CashActivity extends Activity {
 
     private final LinkedHashMap<Integer, EditText> fields = new LinkedHashMap<>();
     private final LinkedHashMap<Integer, TextView> sums = new LinkedHashMap<>();
     private TextView totalView;
-    private List<Integer> denoms = new ArrayList<>();
+    private TextView currencyTotalView;
+
+    private Store store;
+    private Shift shift;
+    private boolean end;
+    private boolean notesPart;
+    private boolean allPart;
+    private String currency = "KZT";
+    private LinearLayout box;
+    private LinearLayout tabsRow;
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         Ui.applyTheme(this);
-
-        Store store = Store.get(this);
+        store = Store.get(this);
+        shift = store.findShift(getIntent().getStringExtra("shiftId"));
+        if (shift == null) {
+            finish();
+            return;
+        }
+        end = "end".equals(getIntent().getStringExtra("mode"));
         String part = getIntent().getStringExtra("part");
         if (part == null) part = "all";
-        boolean notes = "notes".equals(part);
-        boolean coins = "coins".equals(part);
+        allPart = "all".equals(part);
+        notesPart = "notes".equals(part);
 
-        List<Integer> src = notes ? store.settings.notes
-                : coins ? store.settings.coins
-                : merged(store.settings.notes, store.settings.coins);
-        denoms = new ArrayList<>(src);
+        ArrayList<Currency> enabled = store.settings.enabledCurrencies();
+        currency = enabled.get(0).code;
+    }
 
-        LinkedHashMap<Integer, Integer> have = parse(getIntent().getStringExtra("cash"));
-        for (Integer d : have.keySet()) {
-            boolean fits = notes ? Settings.isNote(d) : coins ? !Settings.isNote(d) : true;
-            if (fits && !denoms.contains(d)) denoms.add(d);
-        }
-        java.util.Collections.sort(denoms, java.util.Collections.reverseOrder());
+    @Override
+    protected void onPause() {
+        super.onPause();
+        collect();
+        store.save();
+    }
 
-        boolean end = "end".equals(getIntent().getStringExtra("mode"));
-        boolean prefilled = getIntent().getBooleanExtra("prefilled", false);
+    private void render() {
+        String ttl = allPart ? "Наличные" : notesPart ? "Купюры" : "Монеты";
+        box = Ui.screen(this, ttl + (end ? " в конце" : " в начале"), -1);
+        box.addView(Ui.muted(this, "От крупных к мелким. Количество штук — сумма считается сама."));
 
-        String title;
-        if (notes) title = end ? "Купюры в конце" : "Купюры в начале";
-        else if (coins) title = end ? "Монеты в конце" : "Монеты в начале";
-        else title = end ? "Наличные в конце" : "Наличные в начале";
+        tabsRow = new LinearLayout(this);
+        tabsRow.setOrientation(LinearLayout.HORIZONTAL);
+        box.addView(tabsRow);
 
-        LinearLayout box = Ui.screen(this, title, -1);
-        box.addView(Ui.muted(this, "От крупных к мелким. Впишите количество штук — сумма посчитается сама."));
-        if (prefilled) {
-            TextView hint = Ui.body(this, "Подставлены значения прошлой смены. Если не изменилось — нажмите «Готово».");
-            hint.setTextColor(Ui.accentColor);
-            hint.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 6));
-            box.addView(hint);
-        }
-
-        addBlock(box, notes ? "Купюры" : coins ? "Монеты" : "Наличные", denoms, have);
+        final LinearLayout rowsCard = Ui.card(this);
+        box.addView(rowsCard);
 
         LinearLayout totalCard = Ui.card(this);
         totalCard.addView(Ui.h2(this, "Итого"));
-        totalView = Ui.bigAccent(this, "0\u00A0₸");
+        totalView = Ui.bigAccent(this, "0");
         totalCard.addView(totalView);
+        currencyTotalView = Ui.muted(this, "");
+        totalCard.addView(currencyTotalView);
         box.addView(totalCard);
 
-        Button done = Ui.button(this, notes || coins ? "Готово, дальше" : "Готово", v -> {
-            Intent out = new Intent();
-            out.putExtra("cash", dump());
-            setResult(RESULT_OK, out);
+        Button done = Ui.button(this, "Готово, дальше", v -> {
+            collect();
+            store.save();
+            setResult(RESULT_OK, new Intent());
             finish();
         });
         Ui.addButton(box, done);
 
-        Button clear = Ui.danger(this, "Очистить всё", v -> Ui.confirm(this, "Очистить поля?",
-                "Все введённые количества обнулятся. Отменить будет нельзя.",
-                "Очистить", () -> {
-                    for (EditText e : fields.values()) e.setText("");
-                }));
-        Ui.addButton(box, clear);
-
-        recalc();
+        buildCurrencyTabs();
+        buildRows(rowsCard);
     }
 
-    private static List<Integer> merged(List<Integer> a, List<Integer> b) {
-        ArrayList<Integer> out = new ArrayList<>(a);
-        for (Integer v : b) if (!out.contains(v)) out.add(v);
-        return out;
+    private void buildCurrencyTabs() {
+        tabsRow.removeAllViews();
+        ArrayList<Currency> enabled = store.settings.enabledCurrencies();
+        for (final Currency c : enabled) {
+            boolean sel = c.code.equals(currency);
+            Button b = new Button(this);
+            b.setText(c.code);
+            b.setAllCaps(false);
+            b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 22 : 14);
+            b.setTextColor(sel ? Ui.onAccent : Ui.textColor);
+            b.setBackground(Ui.rounded(sel ? Ui.accentColor : Ui.fieldBg,
+                    sel ? 0 : Ui.strokeColor, 12, this));
+            b.setMinHeight(Ui.dp(this, Ui.car ? 64 : 44));
+            b.setMinimumHeight(Ui.dp(this, Ui.car ? 64 : 44));
+            b.setOnClickListener(v -> {
+                collect();
+                currency = c.code;
+                store.save();
+                render();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.rightMargin = Ui.dp(this, 6);
+            tabsRow.addView(b, lp);
+        }
     }
 
-    private void addBlock(LinearLayout box, String title, List<Integer> list,
-                          LinkedHashMap<Integer, Integer> have) {
-        if (list.isEmpty()) return;
-        LinearLayout card = Ui.card(this);
-        card.addView(Ui.h2(this, title));
+    private void buildRows(LinearLayout card) {
+        card.removeAllViews();
+        fields.clear();
+        sums.clear();
+
+        Currency c = store.settings.currency(currency);
+        if (c == null) return;
+        List<Integer> list = new ArrayList<>();
+        if (allPart || notesPart) list.addAll(c.notes);
+        if (allPart || !notesPart) {
+            for (Integer v : c.coins) if (!list.contains(v)) list.add(v);
+        }
+        java.util.Collections.sort(list, java.util.Collections.reverseOrder());
+
+        LinkedHashMap<Integer, Integer> values = shift.cash(currency, end);
+        // Номиналы, которых уже нет в настройках, не теряем.
+        for (Integer d : values.keySet()) {
+            if (values.get(d) > 0 && !list.contains(d)) list.add(d);
+        }
+        java.util.Collections.sort(list, java.util.Collections.reverseOrder());
+
+        if (list.isEmpty()) {
+            card.addView(Ui.muted(this, "Номиналы не заданы: " + c.code));
+            return;
+        }
+
+        String what = allPart ? "купюры и монеты" : notesPart ? "купюры" : "монеты";
+        card.addView(Ui.h2(this, c.code + " " + c.symbol + " · " + what));
 
         for (final Integer d : list) {
             LinearLayout row = new LinearLayout(this);
@@ -122,7 +168,7 @@ public class CashActivity extends Activity {
 
             final EditText count = Ui.number(this, "0");
             count.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-            count.setGravity(android.view.Gravity.CENTER);
+            count.setGravity(Gravity.CENTER);
             row.addView(count, new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
@@ -131,7 +177,7 @@ public class CashActivity extends Activity {
             row.addView(sum, new LinearLayout.LayoutParams(Ui.dp(this, 96),
                     ViewGroup.LayoutParams.WRAP_CONTENT));
 
-            Integer v = have.get(d);
+            Integer v = values.get(d);
             if (v != null && v > 0) count.setText(String.valueOf(v));
 
             count.addTextChangedListener(new TextWatcher() {
@@ -154,7 +200,23 @@ public class CashActivity extends Activity {
             rlp.topMargin = Ui.dp(this, 6);
             card.addView(row, rlp);
         }
-        box.addView(card);
+        recalc();
+    }
+
+    /** Складывает введённое обратно в смену: заменяет только эту половину (купюры или монеты). */
+    private void collect() {
+        Currency c = store.settings.currency(currency);
+        if (c == null) return;
+        LinkedHashMap<Integer, Integer> target = shift.cash(currency, end);
+        for (Map.Entry<Integer, EditText> e : fields.entrySet()) {
+            int denom = e.getKey();
+            int count = (int) Fmt.parse(e.getValue().getText().toString());
+            boolean isNote = c.notes.contains(denom) || (!c.coins.contains(denom) && denom >= 500);
+            boolean include = allPart || (isNote == notesPart);
+            if (!include) continue;
+            if (count > 0) target.put(denom, count);
+            else target.remove(denom);
+        }
     }
 
     private void recalc() {
@@ -167,46 +229,14 @@ public class CashActivity extends Activity {
             total += sum;
             TextView tv = sums.get(denom);
             if (tv != null) {
-                tv.setText(count > 0 ? Fmt.money(sum) : "");
+                tv.setText(count > 0 ? Fmt.num(sum) : "");
                 tv.setTextColor(count > 0 ? Ui.textColor : Ui.mutedColor);
             }
         }
-        if (totalView != null) totalView.setText(Fmt.money(total));
-    }
-
-    private String dump() {
-        StringBuilder sb = new StringBuilder();
-        for (Map.Entry<Integer, EditText> e : fields.entrySet()) {
-            int count = (int) Fmt.parse(e.getValue().getText().toString());
-            if (count > 0) {
-                if (sb.length() > 0) sb.append(',');
-                sb.append(e.getKey()).append(':').append(count);
-            }
+        if (totalView != null) totalView.setText(Fmt.num(total) + " " + store.settings.symbol(currency));
+        if (currencyTotalView != null) {
+            double kzt = total * store.settings.rate(currency);
+            currencyTotalView.setText("в тенге: " + Fmt.money(kzt));
         }
-        return sb.toString();
-    }
-
-    static LinkedHashMap<Integer, Integer> parse(String s) {
-        LinkedHashMap<Integer, Integer> m = new LinkedHashMap<>();
-        if (s == null || s.trim().isEmpty()) return m;
-        for (String part : s.split(",")) {
-            String[] kv = part.split(":");
-            if (kv.length != 2) continue;
-            try {
-                m.put(Integer.parseInt(kv[0].trim()), Integer.parseInt(kv[1].trim()));
-            } catch (Exception ignored) {
-            }
-        }
-        return m;
-    }
-
-    static String dump(LinkedHashMap<Integer, Integer> m) {
-        StringBuilder sb = new StringBuilder();
-        for (Map.Entry<Integer, Integer> e : m.entrySet()) {
-            if (e.getValue() == null || e.getValue() <= 0) continue;
-            if (sb.length() > 0) sb.append(',');
-            sb.append(e.getKey()).append(':').append(e.getValue());
-        }
-        return sb.toString();
     }
 }
