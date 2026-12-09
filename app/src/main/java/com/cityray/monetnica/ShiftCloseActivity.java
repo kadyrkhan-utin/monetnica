@@ -421,6 +421,7 @@ public class ShiftCloseActivity extends Activity {
         shift.updatedAt = System.currentTimeMillis();
         shift.recalcWithdrawn();
         store.save();
+        Widgets.refresh(this);
         startActivity(new Intent(this, ShiftActivity.class).putExtra("shiftId", shift.id));
         finish();
     }

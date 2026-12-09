@@ -145,5 +145,49 @@
         <receiver
             android:name=".InstallResultReceiver"
             android:exported="false" />
+
+        <receiver
+            android:name=".Widgets$Fuel"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/w_info_action" />
+        </receiver>
+
+        <receiver
+            android:name=".Widgets$Expense"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/w_info_action" />
+        </receiver>
+
+        <receiver
+            android:name=".Widgets$Pay"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/w_info_action" />
+        </receiver>
+
+        <receiver
+            android:name=".Widgets$Summary"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/w_info_summary" />
+        </receiver>
     </application>
 </manifest>

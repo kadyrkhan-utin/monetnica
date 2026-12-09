@@ -30,6 +30,31 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        routeWidgetAction();
+    }
+
+    /** Виджет просит открыть конкретное окно: заправка, расход или оплата. */
+    private void routeWidgetAction() {
+        Intent i = getIntent();
+        if (i == null) return;
+        String action = i.getStringExtra(Widgets.EXTRA_ACTION);
+        if (action == null) return;
+        i.removeExtra(Widgets.EXTRA_ACTION);
+
+        Shift active = store.activeShift();
+        if (active == null) {
+            startActivity(new Intent(this, ShiftStartActivity.class));
+            return;
+        }
+        startActivity(new Intent(this, ShiftActivity.class)
+                .putExtra("shiftId", active.id)
+                .putExtra(Widgets.EXTRA_ACTION, action));
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         render();

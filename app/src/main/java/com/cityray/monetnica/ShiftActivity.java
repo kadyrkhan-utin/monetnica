@@ -25,6 +25,7 @@ public class ShiftActivity extends Activity {
     private Store store;
     private Shift shift;
     private LinearLayout box;
+    private String pendingAction;
 
     private interface Done {
         void ok(double v);
@@ -39,7 +40,34 @@ public class ShiftActivity extends Activity {
         if (shift == null) {
             Ui.toast(this, "Смена не найдена");
             finish();
+            return;
         }
+        pendingAction = getIntent().getStringExtra(Widgets.EXTRA_ACTION);
+        getIntent().removeExtra(Widgets.EXTRA_ACTION);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        pendingAction = intent.getStringExtra(Widgets.EXTRA_ACTION);
+        intent.removeExtra(Widgets.EXTRA_ACTION);
+        render();
+        runPendingAction();
+    }
+
+    private void runPendingAction() {
+        if (pendingAction == null) return;
+        final String action = pendingAction;
+        pendingAction = null;
+        box.post(() -> {
+            if ("fuel".equals(action)) addFuelDialog();
+            else if ("expense".equals(action)) addExpenseDialog();
+            else if ("pay".equals(action)) askAmount("Оплата от пассажира", "Сумма, ₸", 0, sum -> {
+                shift.aggGross += sum;
+                touch();
+            });
+        });
     }
 
     @Override
@@ -52,6 +80,7 @@ public class ShiftActivity extends Activity {
     protected void onResume() {
         super.onResume();
         render();
+        runPendingAction();
     }
 
     private void render() {
@@ -323,6 +352,7 @@ public class ShiftActivity extends Activity {
     private void touch() {
         shift.updatedAt = System.currentTimeMillis();
         store.save();
+        Widgets.refresh(this);
         render();
     }
 
