@@ -153,11 +153,15 @@ final class Ui {
     }
 
     static LinearLayout screen(Activity a, String title, int tab) {
+        return screen(a, title, tab, null);
+    }
+
+    static LinearLayout screen(Activity a, String title, int tab, String right) {
         LinearLayout root = new LinearLayout(a);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(bg);
 
-        if (title != null) root.addView(topBar(a, title, tab < 0));
+        if (title != null) root.addView(topBar(a, title, tab < 0, right));
 
         ScrollView sv = new ScrollView(a);
         sv.setFillViewport(true);
@@ -176,7 +180,7 @@ final class Ui {
         return box;
     }
 
-    private static View topBar(Activity a, String title, boolean back) {
+    private static View topBar(Activity a, String title, boolean back, String right) {
         LinearLayout bar = new LinearLayout(a);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -207,6 +211,15 @@ final class Ui {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         tlp.leftMargin = dp(a, 8);
         bar.addView(t, tlp);
+
+        if (right != null) {
+            TextView r = new TextView(a);
+            r.setText(right);
+            r.setTextSize(TypedValue.COMPLEX_UNIT_SP, text(13, 20));
+            r.setTextColor(mutedColor);
+            r.setPadding(dp(a, 8), 0, dp(a, 4), 0);
+            bar.addView(r);
+        }
 
         View line = new View(a);
         line.setBackgroundColor(strokeColor);

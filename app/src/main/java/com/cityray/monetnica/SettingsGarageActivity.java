@@ -26,9 +26,24 @@ public class SettingsGarageActivity extends Activity {
         render();
     }
 
-    private void render() {
-        box = Ui.screen(this, "Автомобиль", -1);
+    private String section = "";
 
+    private boolean sec(String name) {
+        return section.isEmpty() || section.equals(name);
+    }
+
+    private String sectionTitle() {
+        if ("fuel".equals(section)) return "Виды топлива";
+        if ("perkm".equals(section)) return "Себестоимость километра";
+        return "Гараж";
+    }
+
+    private void render() {
+        section = getIntent().getStringExtra("section");
+        if (section == null) section = "";
+        box = Ui.screen(this, sectionTitle(), -1);
+
+        if (sec("garage")) {
         LinearLayout c = Ui.card(this);
         c.addView(Ui.h2(this, "Гараж"));
         c.addView(Ui.muted(this, "В начале смены водитель выбирает машину из гаража."));
@@ -61,7 +76,9 @@ public class SettingsGarageActivity extends Activity {
                 new android.content.Intent(this, CarFormActivity.class)));
         Ui.addButton(c, add);
         box.addView(c);
+        }
 
+        if (sec("fuel")) {
         LinearLayout f = Ui.card(this);
         f.addView(Ui.h2(this, "Виды топлива для заправок"));
         f.addView(Ui.muted(this, "Цена за единицу подставляется в мастер заправки."));
@@ -95,7 +112,9 @@ public class SettingsGarageActivity extends Activity {
         Button addFuel = Ui.ghost(this, "+ Вид топлива", v -> fuelDialog(null));
         Ui.addButton(f, addFuel);
         box.addView(f);
+        }
 
+        if (sec("perkm")) {
         LinearLayout km = Ui.card(this);
         km.addView(Ui.h2(this, "Себестоимость километра"));
         km.addView(Ui.muted(this, "Необязательно. Нужна, чтобы видеть норму и маржу."));
@@ -106,6 +125,7 @@ public class SettingsGarageActivity extends Activity {
         Button edit = Ui.ghost(this, "Изменить", v -> perKmDialog());
         Ui.addButton(km, edit);
         box.addView(km);
+        }
     }
 
     private void edit(Car car) {

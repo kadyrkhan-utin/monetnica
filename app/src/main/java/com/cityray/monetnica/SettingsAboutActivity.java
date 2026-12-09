@@ -26,9 +26,15 @@ public class SettingsAboutActivity extends Activity {
         render();
     }
 
-    private void render() {
-        box = Ui.screen(this, "О программе", -1);
+    private String section = "";
 
+    private void render() {
+        section = getIntent().getStringExtra("section");
+        if (section == null) section = "";
+        boolean social = "social".equals(section);
+        box = Ui.screen(this, social ? "Соцсети" : "О программе", -1);
+
+        if (!social) {
         LinearLayout c = Ui.card(this);
         c.addView(Ui.h2(this, "Монетница " + Updater.currentName(this)));
         c.addView(Ui.muted(this, "Учёт смены таксиста: наличные по номиналам, Kaspi, Яндекс Про "
@@ -47,6 +53,7 @@ public class SettingsAboutActivity extends Activity {
         });
         Ui.addButton(c, ver);
         box.addView(c);
+        }
 
         LinearLayout l = Ui.card(this);
         l.addView(Ui.h2(this, "Ссылки сообщества"));
@@ -57,8 +64,10 @@ public class SettingsAboutActivity extends Activity {
         }
         box.addView(l);
 
+        if (social) return;
+
         LinearLayout u = Ui.card(this);
-        u.addView(Ui.h2(this, "Обновления"));
+        u.addView(Ui.h2(this, "Обновление программы"));
         u.addView(Ui.row(this, "Адрес", "репозиторий программы"));
         u.addView(Ui.muted(this, Updater.DEFAULT_URL));
         Button check = Ui.ghost(this, "Проверить обновление", v -> checkUpdate());
@@ -66,7 +75,7 @@ public class SettingsAboutActivity extends Activity {
         box.addView(u);
 
         LinearLayout err = Ui.card(this);
-        err.addView(Ui.h2(this, "Ошибка в программе"));
+        err.addView(Ui.h2(this, "Ошибки ПО"));
         err.addView(Ui.muted(this, "Программа пишет журнал ошибок. Отправьте его разработчику — "
                 + "по нему видно, что случилось."));
         Button report = Ui.ghost(this, "Отправить журнал ошибок", v -> {

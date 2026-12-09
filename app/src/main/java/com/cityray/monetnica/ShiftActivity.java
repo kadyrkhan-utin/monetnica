@@ -110,60 +110,48 @@ public class ShiftActivity extends Activity {
         }
         box.addView(start);
 
-        // Плитки быстрых действий: наличные, карты, расходы, заправка.
+        // Плитки: наличные, каждая карта отдельно, расходы, заправка.
         double fuelSum = 0;
         for (FuelEntry fe : store.fuelForShift(shift.id)) fuelSum += fe.amount;
-        LinearLayout row1 = new LinearLayout(this);
-        row1.setOrientation(LinearLayout.HORIZONTAL);
-        addTile(row1, "Наличные", Fmt.money(Calc.cashKzt(shift, false, st)),
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        double cashIn = 0;
+        for (Currency c : st.enabledCurrencies()) {
+            cashIn += Calc.cashSum(shift.cashIncome.get(c.code)) * c.rate;
+        }
+        addTile(row, "Наличные", Fmt.money(cashIn),
                 () -> startActivity(new Intent(this, CashActivity.class)
                         .putExtra("shiftId", shift.id)
-                        .putExtra("mode", "start")
+                        .putExtra("mode", "income")
                         .putExtra("part", "all")));
-        addTile(row1, "Карты", store.settings.enabledCards().size() + " шт.",
-                () -> startActivity(new Intent(this, IncomeJournalActivity.class)));
-        box.addView(row1);
-
-        LinearLayout row2 = new LinearLayout(this);
-        row2.setOrientation(LinearLayout.HORIZONTAL);
-        addTile(row2, "Расходы", Fmt.money(Calc.expensesSum(shift)), this::addExpenseDialog);
-        addTile(row2, "Заправка", Fmt.money(fuelSum), this::addFuelDialog);
-        box.addView(row2);
-
-        LinearLayout inc = Ui.card(this);
-        inc.addView(Ui.h2(this, "Доход"));
-        valueRow(inc, "Оплата от пассажиров", shift.aggGross, 1);
-        valueRow(inc, "Kaspi за смену", shift.kaspi, 2);
-        box.addView(inc);
-
-        LinearLayout exp = Ui.card(this);
-        exp.addView(Ui.h2(this, "Расходы"));
-        if (shift.expenses.isEmpty()) exp.addView(Ui.muted(this, "Пока ничего."));
-        for (final Expense e : new ArrayList<>(shift.expenses)) {
-            exp.addView(expenseRow(e));
+        int inRow = 1;
+        for (final Card card : st.enabledCards()) {
+            if (inRow == 2) {
+                box.addView(row);
+                row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                inRow = 0;
+            }
+            addTile(row, card.name, Fmt.money(shift.cardIncomeFor(card.id)),
+                    () -> askAmount("Поступление на " + card.name, "Сумма, ₸", 0, sum -> {
+                        shift.addCardIncome(card.id, sum);
+                        touch();
+                    }));
+            inRow++;
         }
-        exp.addView(Ui.row(this, "Итого расходов", Fmt.money(Calc.expensesSum(shift))));
-        Button addExp = Ui.ghost(this, "+ Расход", v -> addExpenseDialog());
-        Ui.addButton(exp, addExp);
-        box.addView(exp);
-
-        LinearLayout fuel = Ui.card(this);
-        fuel.addView(Ui.h2(this, "Заправки за смену"));
-        List<FuelEntry> entries = store.fuelForShift(shift.id);
-        if (entries.isEmpty()) fuel.addView(Ui.muted(this, "Заправок нет."));
-        double money = 0;
-        for (FuelEntry f : entries) {
-            money += f.amount;
-            fuel.addView(fuelRow(f));
+        if (inRow == 2) {
+            box.addView(row);
+            row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
         }
-        if (money > 0) fuel.addView(Ui.row(this, "Потрачено на топливо", Fmt.money(money)));
-        Button addFuel = Ui.ghost(this, "+ Заправка", v -> addFuelDialog());
-        Ui.addButton(fuel, addFuel);
-        box.addView(fuel);
+        addTile(row, "Расходы", Fmt.money(Calc.expensesSum(shift)), this::addExpenseDialog);
+        addTile(row, "Заправка", Fmt.money(fuelSum), this::addFuelDialog);
+        box.addView(row);
 
         LinearLayout end = Ui.card(this);
         end.addView(Ui.h2(this, "Завершение"));
-        end.addView(Ui.muted(this, "Дальше шесть шагов: одометр, купюры, монеты, баланс, карты, проверка."));
+        end.addView(Ui.muted(this, "Дальше семь шагов: одометр, купюры, монеты, баланс, вывод, карты, проверка."));
         Button close = Ui.button(this, "Закрыть смену", v -> {
             startActivity(new Intent(this, ShiftCloseActivity.class).putExtra("shiftId", shift.id));
         });

@@ -27,10 +27,26 @@ public class SettingsMoneyActivity extends Activity {
         render();
     }
 
+    private String section = "";
+
+    private boolean sec(String name) {
+        return section.isEmpty() || section.equals(name);
+    }
+
+    private String sectionTitle() {
+        if ("parks".equals(section)) return "Таксопарки";
+        if ("cards".equals(section)) return "Банковские карты";
+        if ("currency".equals(section)) return "Валюты кассы";
+        return store.settings.aggName;
+    }
+
     private void render() {
         Settings st = store.settings;
-        box = Ui.screen(this, "Деньги", -1);
+        section = getIntent().getStringExtra("section");
+        if (section == null) section = "";
+        box = Ui.screen(this, sectionTitle(), -1);
 
+        if (sec("agg")) {
         LinearLayout c = Ui.card(this);
         c.addView(Ui.h2(this, st.aggName + ": ставки"));
         c.addView(Ui.row(this, "Комиссия сервиса", Fmt.num2(st.aggService) + "%"));
@@ -42,7 +58,9 @@ public class SettingsMoneyActivity extends Activity {
         Button edit = Ui.ghost(this, "Изменить ставки", v -> ratesDialog());
         Ui.addButton(c, edit);
         box.addView(c);
+        }
 
+        if (sec("parks")) {
         LinearLayout p = Ui.card(this);
         p.addView(Ui.h2(this, "Таксопарки"));
         if (st.parks.isEmpty()) p.addView(Ui.muted(this, "Парков нет."));
@@ -71,7 +89,9 @@ public class SettingsMoneyActivity extends Activity {
         Button addPark = Ui.ghost(this, "+ Таксопарк", v -> addPark());
         Ui.addButton(p, addPark);
         box.addView(p);
+        }
 
+        if (sec("cards")) {
         LinearLayout cards = Ui.card(this);
         cards.addView(Ui.h2(this, "Карты"));
         cards.addView(Ui.muted(this, "По включённым картам мастер закрытия смены спросит остаток."));
@@ -107,8 +127,9 @@ public class SettingsMoneyActivity extends Activity {
         Button addCard = Ui.ghost(this, "+ Карта", v -> startActivity(new Intent(this, CardFormActivity.class)));
         Ui.addButton(cards, addCard);
         box.addView(cards);
+        }
 
-        currencies();
+        if (sec("currency")) currencies();
     }
 
     // ---------- валюты ----------

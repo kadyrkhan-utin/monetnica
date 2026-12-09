@@ -33,10 +33,15 @@ public class SettingsExpensesActivity extends Activity {
         render();
     }
 
+    private String section = "";
+
     private void render() {
-        box = Ui.screen(this, "Расходы и номиналы", -1);
-        expensesCard();
-        denominationsCard();
+        section = getIntent().getStringExtra("section");
+        if (section == null) section = "";
+        boolean denoms = "denoms".equals(section);
+        box = Ui.screen(this, denoms ? "Номиналы" : "Статьи расходов", -1);
+        if (section.isEmpty() || "expenses".equals(section)) expensesCard();
+        if (section.isEmpty() || denoms) denominationsCard();
     }
 
     private void expensesCard() {

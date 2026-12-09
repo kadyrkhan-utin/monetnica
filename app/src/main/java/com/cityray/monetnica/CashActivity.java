@@ -33,6 +33,7 @@ public class CashActivity extends Activity {
     private boolean end;
     private boolean notesPart;
     private boolean allPart;
+    private boolean incomeMode;
     private String currency = "KZT";
     private LinearLayout box;
     private LinearLayout tabsRow;
@@ -48,6 +49,7 @@ public class CashActivity extends Activity {
             return;
         }
         end = "end".equals(getIntent().getStringExtra("mode"));
+        incomeMode = "income".equals(getIntent().getStringExtra("mode"));
         String part = getIntent().getStringExtra("part");
         if (part == null) part = "all";
         allPart = "all".equals(part);
@@ -66,9 +68,12 @@ public class CashActivity extends Activity {
     }
 
     private void render() {
-        String ttl = allPart ? "Наличные" : notesPart ? "Купюры" : "Монеты";
-        box = Ui.screen(this, ttl + (end ? " в конце" : " в начале"), -1);
-        box.addView(Ui.muted(this, "От крупных к мелким. Количество штук — сумма считается сама."));
+        String ttl = incomeMode ? "Приход наличными"
+                : allPart ? "Наличные" : notesPart ? "Купюры" : "Монеты";
+        box = Ui.screen(this, ttl + (incomeMode ? "" : end ? " в конце" : " в начале"), -1);
+        box.addView(Ui.muted(this, incomeMode
+                ? "Сколько купюр и монет дал пассажир. Форма пустая: заполняйте только приход."
+                : "От крупных к мелким. Количество штук — сумма считается сама."));
 
         tabsRow = new LinearLayout(this);
         tabsRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -138,7 +143,9 @@ public class CashActivity extends Activity {
         }
         java.util.Collections.sort(list, java.util.Collections.reverseOrder());
 
-        LinkedHashMap<Integer, Integer> values = shift.cash(currency, end);
+        LinkedHashMap<Integer, Integer> values = incomeMode
+                ? new LinkedHashMap<Integer, Integer>()
+                : shift.cash(currency, end);
         // Номиналы, которых уже нет в настройках, не теряем.
         for (Integer d : values.keySet()) {
             if (values.get(d) > 0 && !list.contains(d)) list.add(d);
@@ -204,10 +211,23 @@ public class CashActivity extends Activity {
         recalc();
     }
 
-    /** Складывает введённое обратно в смену: заменяет только эту половину (купюры или монеты). */
+    /** Складывает введённое обратно в смену: приход — плюсом, пересчёт — заменой. */
     private void collect() {
         Currency c = store.settings.currency(currency);
         if (c == null) return;
+
+        if (incomeMode) {
+            LinkedHashMap<Integer, Integer> income = shift.cashIncome(currency);
+            for (Map.Entry<Integer, EditText> e : fields.entrySet()) {
+                int denom = e.getKey();
+                int count = (int) Fmt.parse(e.getValue().getText().toString());
+                if (count <= 0) continue;
+                Integer was = income.get(denom);
+                income.put(denom, (was == null ? 0 : was) + count);
+            }
+            return;
+        }
+
         LinkedHashMap<Integer, Integer> target = shift.cash(currency, end);
         for (Map.Entry<Integer, EditText> e : fields.entrySet()) {
             int denom = e.getKey();

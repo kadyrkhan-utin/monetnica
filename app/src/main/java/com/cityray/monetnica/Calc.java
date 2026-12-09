@@ -197,6 +197,9 @@ final class Calc {
         Agg agg = new Agg();
         /** Валюта -> {купюры начало, монеты начало, купюры конец, монеты конец} в единицах валюты. */
         java.util.LinkedHashMap<String, double[]> cashByCurrency = new java.util.LinkedHashMap<>();
+        /** Оприходовано за смену: наличными в тенге и по каждой карте. */
+        double cashIncomeKzt;
+        java.util.LinkedHashMap<String, Double> cardIncome = new java.util.LinkedHashMap<>();
         boolean hasData;
     }
 
@@ -216,6 +219,11 @@ final class Calc {
         }
         r.cashCashOut = expensesCash(s);
         r.cashRevenue = r.cashEndSum - r.cashStartSum + r.cashCashOut;
+
+        for (Currency c : st.enabledCurrencies()) {
+            r.cashIncomeKzt += cashSum(s.cashIncome.get(c.code)) * c.rate;
+        }
+        r.cardIncome = s.cardIncome;
 
         r.kaspi = s.kaspi;
         r.kaspiDelta = s.kaspiEnd - s.kaspiStart;

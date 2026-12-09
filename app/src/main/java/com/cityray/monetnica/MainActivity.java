@@ -67,12 +67,11 @@ public class MainActivity extends Activity {
     }
 
     private void render() {
-        box = Ui.screen(this, "Монетница", Ui.TAB_HOME);
+        box = Ui.screen(this, "Монетница", Ui.TAB_HOME, "v" + Updater.currentName(this));
         updateCard();
         header();
         activeShiftCard();
         totalsCard();
-        shiftsList();
         if (!checkStarted) {
             checkStarted = true;
             checkUpdates(false);
@@ -239,14 +238,29 @@ public class MainActivity extends Activity {
         }
 
         Calc.Result r = Calc.shift(active, store.settings);
+        Settings st = store.settings;
         c.addView(Ui.h2(this, "Смена идёт"));
-        c.addView(Ui.muted(this, Fmt.dateTime(active.startedAt)));
-        c.addView(Ui.row(this, "Наличных на начало", Fmt.money(r.cashStartSum)));
-        c.addView(Ui.row(this, "Одометр на начало", Fmt.km(active.odoStart)));
-        c.addView(Ui.row(this, "Kaspi", Fmt.money(active.kaspi)));
-        if (store.settings.aggEnabled) {
-            c.addView(Ui.row(this, "Оплата от пассажиров", Fmt.money(active.aggGross)));
+        c.addView(Ui.row(this, "Дата начала смены", Fmt.dateTime(active.startedAt)));
+        c.addView(Ui.row(this, "Наличных на начало", Fmt.money(Calc.cashKzt(active, false, st))));
+        c.addView(Ui.row(this, "Одометр на начало", String.valueOf((long) active.odoStart)));
+        c.addView(Ui.row(this, "Kaspi начало", Fmt.money(active.kaspiStart)));
+        for (Card card : st.enabledCards()) {
+            CardAmount ca = active.card(card.id);
+            if (ca == null) continue;
+            c.addView(Ui.row(this, card.name + " начало", Fmt.money(ca.start)));
         }
+
+        c.addView(Ui.divider(this));
+        c.addView(Ui.h2(this, "Оплачено за смену"));
+        boolean any = false;
+        for (Card card : st.enabledCards()) {
+            double v = active.cardIncomeFor(card.id);
+            if (v <= 0) continue;
+            any = true;
+            c.addView(Ui.row(this, card.name, Fmt.money(v)));
+        }
+        if (!any) c.addView(Ui.muted(this, "По картам пока пусто."));
+        c.addView(Ui.row(this, "Оплачено наличными", Fmt.money(r.cashIncomeKzt)));
 
         Button cont = Ui.button(this, "Продолжить смену", v -> {
             Intent i = new Intent(this, ShiftActivity.class);
@@ -335,39 +349,4 @@ public class MainActivity extends Activity {
         return 0;
     }
 
-    // ---------- смены ----------
-
-    private void shiftsList() {
-        ArrayList<Shift> real = new ArrayList<>();
-        for (Shift s : store.shifts) if (!s.draft) real.add(s);
-        if (real.isEmpty()) {
-            LinearLayout empty = Ui.card(this);
-            empty.addView(Ui.h2(this, "Смен ещё нет"));
-            empty.addView(Ui.muted(this, "Нажмите «Начать смену»: программа запишет одометр, "
-                    + "наличные на руках и время начала. Закрытие — по шагам."));
-            box.addView(empty);
-            return;
-        }
-
-        LinearLayout c = Ui.card(this);
-        c.addView(Ui.h2(this, "Смены"));
-        c.addView(Ui.muted(this, "Открывается журнал смен: номера, время, прибыль, удаление."));
-
-        ArrayList<Shift> list = new ArrayList<>(real);
-        java.util.Collections.sort(list, (a, b) -> Long.compare(b.startedAt, a.startedAt));
-        int shown = 0;
-        for (final Shift s : list) {
-            if (shown++ >= 3) break;
-            Calc.Result r = Calc.shift(s, store.settings);
-            TextView line = Ui.body(this, Fmt.dateTime(s.startedAt) + " · " + Fmt.money(r.profit));
-            line.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 6));
-            line.setOnClickListener(v -> startActivity(new Intent(this, ShiftLogActivity.class)));
-            c.addView(line);
-        }
-
-        Button journal = Ui.ghost(this, "Открыть журнал смен",
-                v -> startActivity(new Intent(this, ShiftLogActivity.class)));
-        Ui.addButton(c, journal);
-        box.addView(c);
-    }
 }

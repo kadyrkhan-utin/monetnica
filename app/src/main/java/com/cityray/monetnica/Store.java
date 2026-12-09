@@ -666,6 +666,11 @@ final class Store {
         o.put("odoEnd", s.odoEnd);
         o.put("cashStart", cashToJson(s.cashStart));
         o.put("cashEnd", cashToJson(s.cashEnd));
+        o.put("cashIncome", cashToJson(s.cashIncome));
+
+        JSONObject ci = new JSONObject();
+        for (String k : s.cardIncome.keySet()) ci.put(k, s.cardIncome.get(k));
+        o.put("cardIncome", ci);
         o.put("kaspi", s.kaspi);
         o.put("kaspiStart", s.kaspiStart);
         o.put("kaspiEnd", s.kaspiEnd);
@@ -731,6 +736,16 @@ final class Store {
         s.odoEnd = o.optDouble("odoEnd", 0);
         s.cashStart = cashFrom(o.optJSONObject("cashStart"));
         s.cashEnd = cashFrom(o.optJSONObject("cashEnd"));
+        s.cashIncome = cashFrom(o.optJSONObject("cashIncome"));
+
+        JSONObject ci = o.optJSONObject("cardIncome");
+        if (ci != null) {
+            Iterator<String> it = ci.keys();
+            while (it.hasNext()) {
+                String k = it.next();
+                s.cardIncome.put(k, ci.optDouble(k, 0));
+            }
+        }
         s.kaspi = o.optDouble("kaspi", 0);
         s.kaspiStart = o.optDouble("kaspiStart", 0);
         s.kaspiEnd = o.optDouble("kaspiEnd", o.optDouble("kaspiAvailable", 0));

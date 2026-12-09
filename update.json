@@ -1,8 +1,8 @@
 {
-  "versionCode": 10,
-  "versionName": "0.9",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.9.apk",
-  "sha256": "47c0129f212c776b5d6185b90d1359563b6b0b202f50df681de9505c3d3ab884",
-  "notes": "Виджеты: заправка, расход, оплата от пассажира и сводка смены; исправления 0.8.1",
-  "sizeBytes": 140649
+  "versionCode": 11,
+  "versionName": "0.10",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.10.apk",
+  "sha256": "43770c8085a767427c32a6420c6800d6ed97b7a8184332a1e154947841265c37",
+  "notes": "Настройки плитками, приход наличных и по картам, версия в шапке, новые иконки",
+  "sizeBytes": 142165
 }

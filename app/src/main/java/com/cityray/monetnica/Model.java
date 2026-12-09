@@ -297,6 +297,29 @@ class Shift {
     ArrayList<Withdrawal> withdrawals = new ArrayList<>();
     ArrayList<CardAmount> cardAmounts = new ArrayList<>();
 
+    /** Приход за смену: карта -> сумма, которую перечислил пассажир. */
+    LinkedHashMap<String, Double> cardIncome = new LinkedHashMap<>();
+    /** Приход наличными по номиналам: валюта -> номинал -> количество. */
+    LinkedHashMap<String, LinkedHashMap<Integer, Integer>> cashIncome = new LinkedHashMap<>();
+
+    double cardIncomeFor(String cardId) {
+        Double v = cardIncome.get(cardId);
+        return v == null ? 0 : v;
+    }
+
+    void addCardIncome(String cardId, double sum) {
+        cardIncome.put(cardId, cardIncomeFor(cardId) + sum);
+    }
+
+    LinkedHashMap<Integer, Integer> cashIncome(String currency) {
+        LinkedHashMap<Integer, Integer> m = cashIncome.get(currency);
+        if (m == null) {
+            m = new LinkedHashMap<>();
+            cashIncome.put(currency, m);
+        }
+        return m;
+    }
+
     double withdrawnFor(String cardId) {
         double v = 0;
         for (Withdrawal w : withdrawals) if (w.cardId.equals(cardId)) v += w.amount;
