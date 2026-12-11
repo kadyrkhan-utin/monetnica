@@ -105,8 +105,10 @@ public class IncomeDetailActivity extends Activity {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            row.addView(Ui.link(this, "Редактировать", v -> editPayment(p)),
-                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            android.view.View spacer = new android.view.View(this);
+            row.addView(spacer, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            row.addView(Ui.link(this, "Редактировать", v -> editPayment(p)));
             row.addView(Ui.link(this, "Удалить", v -> Ui.confirm(this, "Удалить запись?",
                     "Запись на " + Fmt.money2(p.amount) + " от " + Fmt.dateTime(p.at)
                             + " удалится, доход смены уменьшится.",
@@ -203,8 +205,10 @@ public class IncomeDetailActivity extends Activity {
 
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
-            row.addView(Ui.link(this, "Редактировать", v -> editWithdrawal(w)),
-                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            android.view.View spacerW = new android.view.View(this);
+            row.addView(spacerW, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            row.addView(Ui.link(this, "Редактировать", v -> editWithdrawal(w)));
             row.addView(Ui.link(this, "Удалить", v -> Ui.confirm(this, "Удалить вывод?",
                     Fmt.money2(w.amount) + " на " + cardName(w.cardId),
                     "Удалить", () -> {

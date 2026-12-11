@@ -149,6 +149,14 @@ final class Ui {
             onAccent = Color.parseColor(dark ? "#FF201505" : "#FFFFFFFF");
         }
 
+        // Акцент темы — чтобы радиокнопки, флажки и кнопки диалогов тоже меняли цвет.
+        int accentStyle;
+        if (st.colorScheme == 1) accentStyle = dark ? R.style.AccentBlueDark : R.style.AccentBlue;
+        else if (st.colorScheme == 2) accentStyle = dark ? R.style.AccentPurpleDark : R.style.AccentPurple;
+        else if (st.colorScheme == 3) accentStyle = dark ? R.style.AccentOrangeDark : R.style.AccentOrange;
+        else accentStyle = dark ? R.style.AccentGreenDark : R.style.AccentGreen;
+        a.getTheme().applyStyle(accentStyle, true);
+
         Window w = a.getWindow();
         w.setStatusBarColor(bg);
         w.setNavigationBarColor(bg);

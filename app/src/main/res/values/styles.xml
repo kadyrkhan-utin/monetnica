@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Акцент темы: от него зависят радиокнопки, флажки и кнопки диалогов,
+         которые создаются системой и не слушаются наших цветов напрямую. -->
+    <style name="AccentGreen">
+        <item name="android:colorAccent">#FF0E7C4A</item>
+    </style>
+    <style name="AccentBlue">
+        <item name="android:colorAccent">#FF1565C0</item>
+    </style>
+    <style name="AccentPurple">
+        <item name="android:colorAccent">#FF6A1B9A</item>
+    </style>
+    <style name="AccentOrange">
+        <item name="android:colorAccent">#FFC75B00</item>
+    </style>
+    <style name="AccentGreenDark">
+        <item name="android:colorAccent">#FF25C08A</item>
+    </style>
+    <style name="AccentBlueDark">
+        <item name="android:colorAccent">#FF64B5F6</item>
+    </style>
+    <style name="AccentPurpleDark">
+        <item name="android:colorAccent">#FFCE93D8</item>
+    </style>
+    <style name="AccentOrangeDark">
+        <item name="android:colorAccent">#FFFFB74D</item>
+    </style>
+</resources>

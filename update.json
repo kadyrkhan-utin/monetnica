@@ -1,8 +1,8 @@
 {
-  "versionCode": 24,
-  "versionName": "0.23",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.23.apk",
-  "sha256": "6511ffe305749584ba77b90bd8f59d3913d2a08fddd88ee023214e10e4c14f5a",
-  "notes": "QR теперь внутри блока соцсетей, лишняя кнопка WhatsApp убрана",
-  "sizeBytes": 180433
+  "versionCode": 25,
+  "versionName": "0.24",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.24.apk",
+  "sha256": "3d4db73d42858322dd800b3f285cee22ad9f6f1fdbaa2667c264141ee7509e4a",
+  "notes": "Настройки слушаются цвета, касса в два столбца, кнопки журнала справа",
+  "sizeBytes": 181409
 }

@@ -99,9 +99,6 @@ public class CashActivity extends Activity {
         tabsRow.setOrientation(LinearLayout.HORIZONTAL);
         box.addView(tabsRow);
 
-        final LinearLayout rowsCard = Ui.card(this);
-        box.addView(rowsCard);
-
         LinearLayout totalCard = Ui.card(this);
         totalCard.addView(Ui.h2(this, "Итого"));
         totalView = Ui.bigAccent(this, "0");
@@ -110,15 +107,18 @@ public class CashActivity extends Activity {
         totalCard.addView(currencyTotalView);
         box.addView(totalCard);
 
-        Button done = incomeMode
-                ? Ui.button(this, "Готово", v -> finishIncome())
-                : Ui.button(this, "Готово, дальше", v -> {
-                    collect();
-                    store.save();
-                    setResult(RESULT_OK, new Intent());
-                    finish();
-                });
-        Ui.addButton(box, done);
+        final LinearLayout rowsCard = Ui.card(this);
+        box.addView(rowsCard);
+
+        if (!incomeMode) {
+            Button done = Ui.button(this, "Готово, дальше", v -> {
+                collect();
+                store.save();
+                setResult(RESULT_OK, new Intent());
+                finish();
+            });
+            Ui.addButton(box, done);
+        }
 
         buildCurrencyTabs();
         buildRows(rowsCard);
@@ -187,30 +187,61 @@ public class CashActivity extends Activity {
         String what = allPart ? "купюры и монеты" : notesPart ? "купюры" : "монеты";
         card.addView(Ui.h2(this, c.code + " " + c.symbol + " · " + what));
 
-        for (final Integer d : list) {
+        List<Integer> notes = new ArrayList<>();
+        List<Integer> coins = new ArrayList<>();
+        for (Integer d : list) {
+            boolean isNote = c.notes.contains(d) || (!c.coins.contains(d) && d >= 500);
+            if (isNote) notes.add(d);
+            else coins.add(d);
+        }
+
+        if (!notes.isEmpty() && !coins.isEmpty()) {
+            LinearLayout cols = new LinearLayout(this);
+            cols.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            cols.addView(column(notes, values, "Купюры"), lp);
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            rp.leftMargin = Ui.dp(this, 12);
+            cols.addView(column(coins, values, "Монеты"), rp);
+            card.addView(cols);
+        } else {
+            card.addView(column(notes.isEmpty() ? coins : notes, values,
+                    notes.isEmpty() ? "Монеты" : "Купюры"));
+        }
+        recalc();
+    }
+
+    /** Один столбец номиналов: подпись, «×» и узкое поле количества на три знака. */
+    private LinearLayout column(List<Integer> denoms, LinkedHashMap<Integer, Integer> values,
+                                String title) {
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.addView(Ui.muted(this, title));
+
+        for (final Integer d : denoms) {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, Ui.dp(this, 4), 0, 0);
 
             TextView name = Ui.body(this, Fmt.num(d));
             name.setTypeface(name.getTypeface(), android.graphics.Typeface.BOLD);
-            row.addView(name, new LinearLayout.LayoutParams(Ui.dp(this, 84),
-                    ViewGroup.LayoutParams.WRAP_CONTENT));
+            row.addView(name, new LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
             TextView x = Ui.muted(this, "×");
-            x.setPadding(Ui.dp(this, 4), 0, Ui.dp(this, 4), 0);
+            x.setPadding(Ui.dp(this, 2), 0, Ui.dp(this, 2), 0);
             row.addView(x);
 
             final EditText count = Ui.number(this, "0");
             count.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
             count.setGravity(Gravity.CENTER);
-            row.addView(count, new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-            TextView sum = Ui.body(this, "");
-            sum.setGravity(Gravity.END);
-            row.addView(sum, new LinearLayout.LayoutParams(Ui.dp(this, 96),
-                    ViewGroup.LayoutParams.WRAP_CONTENT));
+            count.setFilters(new android.text.InputFilter[]{
+                    new android.text.InputFilter.LengthFilter(3)});
+            row.addView(count, new LinearLayout.LayoutParams(Ui.dp(this, 64),
+                    LinearLayout.LayoutParams.WRAP_CONTENT));
 
             Integer v = values.get(d);
             if (v != null && v > 0) count.setText(String.valueOf(v));
@@ -228,14 +259,9 @@ public class CashActivity extends Activity {
             });
 
             fields.put(d, count);
-            sums.put(d, sum);
-
-            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            rlp.topMargin = Ui.dp(this, 6);
-            card.addView(row, rlp);
+            col.addView(row);
         }
-        recalc();
+        return col;
     }
 
     /** Добавляет одну запись прихода и закрывает экран. */
