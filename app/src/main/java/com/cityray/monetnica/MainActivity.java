@@ -72,9 +72,10 @@ public class MainActivity extends Activity {
         updateCard();
         header();
         quickActions();
+        socialRow();
         if (store.settings.showMainShift) activeShiftCard();
         else compactShiftCard();
-        totalsCard();
+        if (store.settings.showMainTotals) totalsCard();
         if (!checkStarted) {
             checkStarted = true;
             checkUpdates(false);
@@ -192,7 +193,15 @@ public class MainActivity extends Activity {
     }
 
     private void openLink(Link l) {
-        String url = l.url.trim();
+        String url = l.url == null ? "" : l.url.trim();
+        if (url.isEmpty()) {
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("Опция не реализована")
+                    .setMessage(l.title + "\n\nСсылка пока не внедрена в программу.")
+                    .setPositiveButton("Понятно", null)
+                    .show();
+            return;
+        }
         try {
             Intent i;
             if (C.L_PHONE.equals(l.kind)) {
@@ -278,66 +287,58 @@ public class MainActivity extends Activity {
     }
 
     /** QR для оплаты и WhatsApp сообщества — по центру главной. Можно скрыть в настройках. */
+    /** QR для оплаты — по центру главной. Можно скрыть в настройках. */
     private void quickActions() {
-        boolean showQr = store.settings.showMainQr;
-        boolean showWa = store.settings.showMainWhatsapp;
-        if (!showQr && !showWa) return;
+        if (!store.settings.showMainQr) return;
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setGravity(android.view.Gravity.CENTER);
         row.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 4));
 
-        if (showQr) {
-            Button qr = Ui.button(this, "QR", v -> startActivity(new Intent(this, QrActivity.class)));
-            LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(0,
-                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-            row.addView(qr, qlp);
-        }
-
-        if (showWa) {
-            android.widget.ImageView wa = new android.widget.ImageView(this);
-            wa.setImageResource(R.drawable.ic_whatsapp);
-            wa.setColorFilter(Ui.accentColor);
-            wa.setContentDescription("WhatsApp сообщества");
-            int side = Ui.dp(this, Ui.car ? 56 : 44);
-            LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(side, side);
-            wlp.leftMargin = Ui.dp(this, 12);
-            wa.setLayoutParams(wlp);
-            wa.setOnClickListener(v -> openWhatsApp());
-
-            LinearLayout holder = new LinearLayout(this);
-            holder.setGravity(android.view.Gravity.CENTER);
-            holder.addView(wa);
-            row.addView(holder, new LinearLayout.LayoutParams(0,
-                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        }
-
+        Button qr = Ui.button(this, "QR", v -> startActivity(new Intent(this, QrActivity.class)));
+        row.addView(qr, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         box.addView(row);
     }
 
-    private void openWhatsApp() {
-        String url = null;
-        for (Link l : store.settings.links) {
-            String u = (l.url == null ? "" : l.url).toLowerCase();
-            String ti = (l.title == null ? "" : l.title).toLowerCase();
-            if (u.contains("whatsapp") || u.contains("wa.me") || ti.contains("whatsapp")) {
-                url = l.url;
-                break;
-            }
+    /** Ссылки сообщества: по иконке на каждую. Без ссылки — понятное окно вместо перехода. */
+    private void socialRow() {
+        if (!store.settings.showMainWhatsapp) return;
+
+        ArrayList<Link> links = new ArrayList<>();
+        for (Link l : store.settings.links) if (l.visible) links.add(l);
+        if (links.isEmpty()) return;
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER);
+        row.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 10));
+
+        int side = Ui.dp(this, Ui.car ? 52 : 42);
+        for (final Link l : links) {
+            android.widget.ImageView iv = new android.widget.ImageView(this);
+            iv.setImageResource(iconFor(l.kind));
+            iv.setColorFilter(Ui.accentColor);
+            iv.setContentDescription(l.title);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(side, side);
+            lp.leftMargin = Ui.dp(this, 8);
+            lp.rightMargin = Ui.dp(this, 8);
+            iv.setLayoutParams(lp);
+            iv.setOnClickListener(v -> openLink(l));
+            row.addView(iv);
         }
-        if (url == null || url.isEmpty()) {
-            Ui.toast(this, "Ссылка WhatsApp не задана в настройках");
-            return;
-        }
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
-        } catch (Exception e) {
-            Ui.toast(this, "Не удалось открыть ссылку");
-        }
+        box.addView(row);
     }
 
-    /** Скрытый режим: без сумм, только кнопка продолжить. */
+    private int iconFor(String kind) {
+        if (C.L_WHATSAPP.equals(kind)) return R.drawable.ic_whatsapp;
+        if (C.L_TELEGRAM.equals(kind)) return R.drawable.ic_telegram;
+        if (C.L_INSTAGRAM.equals(kind)) return R.drawable.ic_instagram;
+        if (C.L_YOUTUBE.equals(kind)) return R.drawable.ic_youtube;
+        return R.drawable.ic_link_unknown;
+    }
+
     private void compactShiftCard() {
         Shift active = store.activeShift();
         LinearLayout c = Ui.card(this);

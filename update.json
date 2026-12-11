@@ -1,8 +1,8 @@
 {
-  "versionCode": 20,
-  "versionName": "0.19",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.19.apk",
-  "sha256": "c982ee811e0a24d4fdb68246765aaaea9c3f35bee9933ac93273c7a45c285516",
-  "notes": "Кнопка QR на главной, скрытие кнопок главной в настройках",
-  "sizeBytes": 176005
+  "versionCode": 21,
+  "versionName": "0.20",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.20.apk",
+  "sha256": "c691be3bd1e53fba907ba92fdfac3a87ace21e47c71806d0b94f85e9ad1f7851",
+  "notes": "Соцсети иконками на главной, окно «опция не реализована», скрытие блока итогов",
+  "sizeBytes": 179245
 }

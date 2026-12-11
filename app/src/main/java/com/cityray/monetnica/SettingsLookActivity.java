@@ -75,7 +75,7 @@ public class SettingsLookActivity extends Activity {
         qr.addView(showQr);
 
         final CheckBox showWa = new CheckBox(this);
-        showWa.setText("Показывать иконку WhatsApp");
+        showWa.setText("Показывать соцсети");
         showWa.setTextColor(Ui.textColor);
         showWa.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 16);
         showWa.setChecked(store.settings.showMainWhatsapp);
@@ -84,6 +84,17 @@ public class SettingsLookActivity extends Activity {
             store.save();
         });
         qr.addView(showWa);
+
+        final CheckBox showTotals = new CheckBox(this);
+        showTotals.setText("Показывать блок «Итоги»");
+        showTotals.setTextColor(Ui.textColor);
+        showTotals.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 16);
+        showTotals.setChecked(store.settings.showMainTotals);
+        showTotals.setOnCheckedChangeListener((b, v) -> {
+            store.settings.showMainTotals = v;
+            store.save();
+        });
+        qr.addView(showTotals);
         box.addView(qr);
     }
 

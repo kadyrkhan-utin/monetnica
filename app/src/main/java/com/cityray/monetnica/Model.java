@@ -413,7 +413,8 @@ class Settings {
     boolean showTabLabels = true;   // подписи под иконками нижнего меню
     boolean showMainShift = true;   // показывать на главной блок «Смена идёт»
     boolean showMainQr = true;      // показывать кнопку QR на главной
-    boolean showMainWhatsapp = true; // показывать иконку WhatsApp на главной
+    boolean showMainWhatsapp = true; // показывать соцсети на главной
+    boolean showMainTotals = true;   // показывать блок «Итоги» на главной
     int colorScheme = 0;            // 0 зелёная, 1 синяя, 2 фиолетовая, 3 оранжевая
 
     boolean logShowWeek = true;     // маска номеров в журнале смен

@@ -355,6 +355,7 @@ final class Store {
         o.put("showMainShift", s.showMainShift);
         o.put("showMainQr", s.showMainQr);
         o.put("showMainWhatsapp", s.showMainWhatsapp);
+        o.put("showMainTotals", s.showMainTotals);
         o.put("colorScheme", s.colorScheme);
         o.put("logShowWeek", s.logShowWeek);
         o.put("logShowMonth", s.logShowMonth);
@@ -485,6 +486,7 @@ final class Store {
         s.showMainShift = o.optBoolean("showMainShift", true);
         s.showMainQr = o.optBoolean("showMainQr", true);
         s.showMainWhatsapp = o.optBoolean("showMainWhatsapp", true);
+        s.showMainTotals = o.optBoolean("showMainTotals", true);
         s.colorScheme = o.optInt("colorScheme", 0);
         s.logShowWeek = o.optBoolean("logShowWeek", true);
         s.logShowMonth = o.optBoolean("logShowMonth", true);
