@@ -199,6 +199,13 @@ final class Calc {
         java.util.LinkedHashMap<String, double[]> cashByCurrency = new java.util.LinkedHashMap<>();
         /** Оприходовано за смену: наличными в тенге и по каждой карте. */
         double cashIncomeKzt;
+        /** Доход по записям приходов: наличные, карты, Kaspi, вывод с баланса. */
+        double incomeCash;
+        double incomeCards;
+        double incomeKaspi;
+        double incomeWithdrawn;
+        double incomeByRecords;
+        boolean recordsMode;
         java.util.LinkedHashMap<String, Double> cardIncome = new java.util.LinkedHashMap<>();
         boolean hasData;
     }
@@ -225,6 +232,27 @@ final class Calc {
         }
         r.cardIncome = s.cardIncome;
 
+        r.incomeCash = r.cashIncomeKzt;
+        double cards = 0;
+        for (Double v : s.cardIncome.values()) cards += v == null ? 0 : v;
+        r.incomeCards = cards;
+        r.incomeKaspi = s.kaspi;
+        r.incomeWithdrawn = s.aggWithdrawn;
+        r.incomeByRecords = r.incomeCash + r.incomeCards + r.incomeKaspi + r.incomeWithdrawn;
+        boolean hasCashRecords = false;
+        for (java.util.LinkedHashMap<Integer, Integer> m : s.cashIncome.values()) {
+            if (m != null && !m.isEmpty()) hasCashRecords = true;
+        }
+        // Режим записей включается, когда водитель реально вёл приходы:
+        // без этого старые смены считались бы по одним переводам.
+        r.recordsMode = hasCashRecords || cards > 0;
+        if (r.recordsMode) {
+            // Владелец считает заработок по записям приходов, а не по разнице остатков:
+            // остаток на руках включает свои деньги, которые он внёс на старте.
+            r.revenue = r.incomeByRecords;
+            r.profit = r.revenue - r.expensesTotal;
+        }
+
         r.kaspi = s.kaspi;
         r.kaspiDelta = s.kaspiEnd - s.kaspiStart;
 
@@ -235,7 +263,7 @@ final class Calc {
             r.appNet = s.aggGross - commission(s, st);
         }
 
-        r.revenue = r.cashRevenue + r.kaspi + r.appNet;
+        if (!r.recordsMode) r.revenue = r.cashRevenue + r.kaspi + r.appNet;
 
         r.inDriver = s.inDriver;
         r.expensesOther = expensesSum(s);
@@ -377,5 +405,109 @@ final class Calc {
         int n = 0;
         for (FuelEntry f : all) if (f.full && f.fuelTypeId.equals(typeId)) n++;
         return n;
+    }
+
+    // ---------- расход по баку ----------
+
+    static String tankOf(FuelType t) {
+        return t == null || t.tank == null ? "LIQUID" : t.tank;
+    }
+
+    static String guessTank(String name) {
+        String n = name == null ? "" : name.toLowerCase();
+        if (n.contains("газ") || n.contains("пропан") || n.contains("метан")) return "GAS";
+        if (n.contains("электро") || n.contains("заряд") || n.contains("квт")) return "ELECTRIC";
+        if (n.contains("водород")) return "HYDROGEN";
+        return "LIQUID";
+    }
+
+    static String tankName(String tank) {
+        if ("GAS".equals(tank)) return "Газ";
+        if ("ELECTRIC".equals(tank)) return "Электричество";
+        if ("HYDROGEN".equals(tank)) return "Водород";
+        return "Бензин и дизель";
+    }
+
+    private static boolean sameTank(FuelEntry f, java.util.List<FuelType> fuels, String tankId) {
+        for (FuelType t : fuels) {
+            if (t.id.equals(f.fuelTypeId)) return tankOf(t).equals(tankId);
+        }
+        return false;
+    }
+
+    /** Расход за смену по баку: сорта бензина считаются вместе. */
+    static Cons forShiftTank(Shift s, java.util.List<FuelEntry> all,
+                             java.util.List<FuelType> fuels, String tankId) {
+        Cons c = new Cons();
+        if (s == null) return c;
+
+        FuelEntry end = null;
+        for (FuelEntry f : all) {
+            if (!f.shiftId.equals(s.id) || !f.full) continue;
+            if (!sameTank(f, fuels, tankId)) continue;
+            if (end == null || f.at > end.at) end = f;
+        }
+        if (end == null) return c;
+
+        FuelEntry start = null;
+        for (FuelEntry f : all) {
+            if (!f.full || !sameTank(f, fuels, tankId)) continue;
+            if (f.at >= end.at) continue;
+            if (start == null || f.at > start.at) start = f;
+        }
+        if (start == null) return c;
+        if (Math.abs(start.odometer - s.odoStart) > 1.0) return c;
+        if (end.odometer - start.odometer <= 0.5) return c;
+
+        double liters = 0;
+        for (FuelEntry f : all) {
+            if (!sameTank(f, fuels, tankId)) continue;
+            if (f.at > start.at && f.at <= end.at) liters += f.liters;
+        }
+        c.valid = true;
+        c.liters = liters;
+        c.distance = end.odometer - start.odometer;
+        c.per100 = liters / c.distance * 100.0;
+        c.fromTime = start.at;
+        c.toTime = end.at;
+        return c;
+    }
+
+    /** Расход за период по баку. */
+    static Cons forPeriodTank(java.util.List<FuelEntry> all, java.util.List<FuelType> fuels,
+                              String tankId, long from, long to) {
+        Cons c = new Cons();
+        FuelEntry a = null, b = null;
+        for (FuelEntry f : sorted(all)) {
+            if (!f.full || !sameTank(f, fuels, tankId)) continue;
+            if (f.at <= from) a = f;
+            if (f.at <= to) b = f;
+        }
+        if (a == null || b == null || b.at <= a.at) return c;
+        if (b.odometer - a.odometer <= 0.5) return c;
+
+        double liters = 0;
+        for (FuelEntry f : all) {
+            if (!sameTank(f, fuels, tankId)) continue;
+            if (f.at > a.at && f.at <= b.at) liters += f.liters;
+        }
+        c.valid = true;
+        c.liters = liters;
+        c.distance = b.odometer - a.odometer;
+        c.per100 = liters / c.distance * 100.0;
+        c.fromTime = a.at;
+        c.toTime = b.at;
+        return c;
+    }
+
+    /** Баки, по которым есть виды топлива в настройках. */
+    static java.util.ArrayList<String> tanks(java.util.List<FuelType> fuels) {
+        java.util.ArrayList<String> out = new java.util.ArrayList<>();
+        for (FuelType t : fuels) {
+            String tank = tankOf(t);
+            if (!out.contains(tank)) out.add(tank);
+        }
+        if (out.isEmpty()) out.add("LIQUID");
+        return out;
     }
 }

@@ -403,12 +403,14 @@ public class ShiftActivity extends Activity {
 
         if (store.settings.showConsumption && !store.settings.fuels.isEmpty()) {
             c.addView(Ui.divider(this));
-            for (FuelType t : store.settings.fuels) {
-                Calc.Cons cons = Calc.forShift(shift, store.fuel, t.id);
+            for (String tank : Calc.tanks(store.settings.fuels)) {
+                Calc.Cons cons = Calc.forShiftTank(shift, store.fuel, store.settings.fuels, tank);
+                String unit = "ELECTRIC".equals(tank) ? "кВт·ч" : "л";
                 if (cons.valid) {
-                    c.addView(Ui.row(this, t.name, Fmt.num2(cons.per100) + " " + t.unit + "/100 км"));
+                    c.addView(Ui.row(this, Calc.tankName(tank),
+                            Fmt.num2(cons.per100) + " " + unit + "/100 км"));
                 } else {
-                    c.addView(Ui.row(this, t.name, "—"));
+                    c.addView(Ui.row(this, Calc.tankName(tank), "—"));
                     c.addView(Ui.muted(this, "Нет данных: нужны заправки «до полного» на границах"));
                 }
             }

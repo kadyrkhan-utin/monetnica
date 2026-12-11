@@ -5,6 +5,8 @@ import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 
 /** Автомобиль и гараж: машины, виды топлива, себестоимость километра. */
@@ -191,6 +193,24 @@ public class SettingsGarageActivity extends Activity {
         if (t.normPer100 > 0) norm.setText(num(t.normPer100));
         v.addView(norm);
 
+        v.addView(Ui.muted(this, "Бак"));
+        v.addView(Ui.muted(this, "92-й и 95-й живут в одном баке, газ — в своём. "
+                + "От этого зависит расчёт расхода."));
+        final RadioGroup tanks = new RadioGroup(this);
+        String[] tankNames = {"Бензин и дизель", "Газ", "Электричество", "Водород"};
+        String[] tankIds = {"LIQUID", "GAS", "ELECTRIC", "HYDROGEN"};
+        for (int i = 0; i < tankIds.length; i++) {
+            RadioButton rb = new RadioButton(this);
+            rb.setId(5000 + i);
+            rb.setText(tankNames[i]);
+            rb.setTextColor(Ui.textColor);
+            rb.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 16);
+            tanks.addView(rb);
+            if (tankIds[i].equals(Calc.tankOf(t))) tanks.check(5000 + i);
+        }
+        if (tanks.getCheckedRadioButtonId() == -1) tanks.check(5000);
+        v.addView(tanks);
+
         Ui.dialog(this).setTitle(existing == null ? "Новый вид топлива" : "Вид топлива").setView(v)
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("Сохранить", (d, w) -> {
@@ -201,6 +221,9 @@ public class SettingsGarageActivity extends Activity {
                     t.unit = u.isEmpty() ? "л" : u;
                     t.price = Fmt.parse(price.getText().toString());
                     t.normPer100 = Fmt.parse(norm.getText().toString());
+                    int checkedTank = tanks.getCheckedRadioButtonId();
+                    t.tank = checkedTank >= 5000
+                            ? tankIds[checkedTank - 5000] : Calc.guessTank(t.name);
                     if (existing == null) store.settings.fuels.add(t);
                     store.save();
                     render();

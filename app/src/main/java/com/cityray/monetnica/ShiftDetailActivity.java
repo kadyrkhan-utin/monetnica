@@ -59,22 +59,18 @@ public class ShiftDetailActivity extends Activity {
 
         LinearLayout inc = Ui.card(this);
         inc.addView(Ui.h2(this, "Доход"));
-        inc.addView(Ui.row(this, "Наличными за смену", Fmt.money(r.cashRevenue)));
-        inc.addView(Ui.muted(this, "на руках: " + Fmt.money2(r.cashEndSum)
-                + ", было: " + Fmt.money2(r.cashStartSum)));
-        double cashIn = 0;
-        for (Currency c : st.enabledCurrencies()) {
-            cashIn += Calc.cashSum(shift.cashIncome.get(c.code)) * c.rate;
-        }
-        inc.addView(Ui.row(this, "Приход наличных (записи)", Fmt.money(cashIn)));
+        inc.addView(Ui.muted(this, "Заработок считаем по записям приходов, а не по остаткам на руках:"));
+        inc.addView(Ui.row(this, "Наличными от пассажиров", Fmt.money2(r.incomeCash)));
         for (Card card : st.enabledCards()) {
             double v = shift.cardIncomeFor(card.id);
-            if (v != 0) inc.addView(Ui.row(this, "Приход на " + card.name, Fmt.money(v)));
+            inc.addView(Ui.row(this, "На " + card.name, Fmt.money2(v)));
         }
-        if (shift.kaspi != 0) inc.addView(Ui.row(this, "Переводы Kaspi", Fmt.money(shift.kaspi)));
-        inc.addView(Ui.row(this, "Из " + st.aggName, Fmt.money2(r.appNet)));
+        inc.addView(Ui.row(this, "Переводы Kaspi", Fmt.money2(shift.kaspi)));
+        inc.addView(Ui.row(this, "Выведено с " + st.aggName, Fmt.money2(shift.aggWithdrawn)));
         inc.addView(Ui.divider(this));
         inc.addView(Ui.row(this, "Всего доход", Fmt.money2(r.revenue)));
+        inc.addView(Ui.muted(this, "Вывод с баланса — перевод между своими счетами, "
+                + "отдельной строкой и в доход второй раз не идёт."));
         box.addView(inc);
 
         if (st.aggEnabled) {
@@ -138,15 +134,37 @@ public class ShiftDetailActivity extends Activity {
         box.addView(fuel);
 
         LinearLayout money = Ui.card(this);
-        money.addView(Ui.h2(this, "Деньги по местам"));
-        money.addView(Ui.row(this, "Kaspi начало", Fmt.money2(shift.kaspiStart)));
-        money.addView(Ui.row(this, "Kaspi конец", Fmt.money2(shift.kaspiEnd)));
+        money.addView(Ui.h2(this, "Остатки по своим счетам"));
+
+        boolean kaspiIsCard = false;
+        for (Card c : st.enabledCards()) if (c.name.toLowerCase().contains("kaspi")) kaspiIsCard = true;
+
+        if (!kaspiIsCard) {
+            money.addView(Ui.muted(this, "Kaspi: остаток на начало смены — "
+                    + Fmt.money2(shift.kaspiStart)));
+            money.addView(Ui.muted(this, "Kaspi: остаток на конец смены — "
+                    + Fmt.money2(shift.kaspiEnd)));
+            money.addView(Ui.muted(this, "Kaspi на конец − Каспий на начало = "
+                    + Fmt.money2(shift.kaspiEnd - shift.kaspiStart)));
+            money.addView(Ui.muted(this, "Переведено пассажирами на Kaspi — "
+                    + Fmt.money2(shift.kaspi)));
+            money.addView(Ui.divider(this));
+        }
+
         for (Card card : st.enabledCards()) {
             CardAmount ca = shift.card(card.id);
-            if (ca == null) continue;
-            money.addView(Ui.row(this, card.name, Fmt.money2(ca.start)
-                    + " → " + Fmt.money2(ca.end)));
+            double start = ca == null ? 0 : ca.start;
+            double end = ca == null ? 0 : ca.end;
+            money.addView(Ui.muted(this, card.name + ": остаток на начало смены — " + Fmt.money2(start)));
+            money.addView(Ui.muted(this, card.name + ": остаток на конец смены — " + Fmt.money2(end)));
+            money.addView(Ui.muted(this, card.name + " на конец − " + card.name + " на начало = "
+                    + Fmt.money2(end - start)));
+            money.addView(Ui.muted(this, "Переведено пассажирами на " + card.name + " — "
+                    + Fmt.money2(shift.cardIncomeFor(card.id))));
+            money.addView(Ui.divider(this));
         }
+        money.addView(Ui.muted(this, "Остаток мог измениться и не по таксовке: долг, личные траты. "
+                + "Поэтому разница и приходы показаны отдельно."));
         box.addView(money);
 
         LinearLayout total = Ui.card(this);

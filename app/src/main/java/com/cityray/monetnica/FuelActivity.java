@@ -40,6 +40,7 @@ public class FuelActivity extends Activity {
 
     private void render() {
         box = Ui.screen(this, "Журнал заправок", Ui.TAB_FUEL);
+        box.addView(Ui.link(this, "← Назад", v -> finish()));
         box.addView(Ui.muted(this, "Расход топлива считается между заправками «до полного бака»."));
 
         periodTabs();
@@ -59,7 +60,7 @@ public class FuelActivity extends Activity {
         long now = System.currentTimeMillis();
         long from = from();
         LinearLayout c = Ui.card(this);
-        c.addView(Ui.h2(this, "Расход"));
+        c.addView(Ui.h2(this, "Расход по бакам"));
 
         double money = 0;
         for (FuelEntry f : store.fuel) if (filter.match(f.at)) money += f.amount;
@@ -68,21 +69,21 @@ public class FuelActivity extends Activity {
         if (store.settings.fuels.isEmpty()) {
             c.addView(Ui.muted(this, "Виды топлива не заданы — добавьте в настройках."));
         }
-        for (FuelType t : store.settings.fuels) {
-            Calc.Cons cons = Calc.forPeriod(store.fuel, t.id, from, now);
+        // 92-й и 95-й смешиваются в одном баке, поэтому расход считается по баку, а не по сорту.
+        for (String tank : Calc.tanks(store.settings.fuels)) {
+            String unit = "ELECTRIC".equals(tank) ? "кВт·ч" : "л";
+            Calc.Cons cons = Calc.forPeriodTank(store.fuel, store.settings.fuels, tank, from, now);
+            c.addView(Ui.divider(this));
             if (cons.valid) {
-                c.addView(Ui.divider(this));
-                c.addView(Ui.row(this, t.name, Fmt.num2(cons.per100) + " " + t.unit + "/100 км"));
-                c.addView(Ui.muted(this, Fmt.num2(cons.liters) + " " + t.unit + " на "
+                c.addView(Ui.row(this, Calc.tankName(tank),
+                        Fmt.num2(cons.per100) + " " + unit + "/100 км"));
+                c.addView(Ui.muted(this, Fmt.num2(cons.liters) + " " + unit + " на "
                         + Fmt.km(cons.distance) + ", интервал " + Fmt.shortDate(cons.fromTime)
                         + " — " + Fmt.shortDate(cons.toTime)));
             } else {
-                int full = Calc.countFull(store.fuel, t.id);
-                c.addView(Ui.divider(this));
-                c.addView(Ui.row(this, t.name, "—"));
-                c.addView(Ui.muted(this, full < 2
-                        ? "Нужны две заправки «до полного бака», чтобы посчитать расход."
-                        : "В этом периоде не хватает заправок «до полного» на границах."));
+                c.addView(Ui.row(this, Calc.tankName(tank), "—"));
+                c.addView(Ui.muted(this, "Нужны две заправки «до полного бака» этого бака "
+                        + "на границах периода."));
             }
         }
         box.addView(c);
@@ -159,22 +160,63 @@ public class FuelActivity extends Activity {
     }
 
     /** Правка заправки: объём, цена, одометр, «до полного» и источник (включая баланс Яндекса). */
+    /** Правка заправки: объём, цена за литр, сумма (пересчёт на лету), одометр и источник. */
     private void editFuel(final FuelEntry f) {
-        final StringBuilder sources = new StringBuilder();
+        final String unit = unitOf(f);
+        final boolean gasTank = "GAS".equals(tankOfEntry(f));
 
         LinearLayout v = new LinearLayout(this);
         v.setOrientation(LinearLayout.VERTICAL);
         v.setPadding(Ui.dp(this, 20), Ui.dp(this, 8), Ui.dp(this, 20), 0);
 
-        v.addView(Ui.muted(this, "Количество, " + unitOf(f)));
+        v.addView(Ui.muted(this, "Количество, " + unit));
         final EditText liters = Ui.number(this, "0");
         liters.setText(Fmt.num2(f.liters).replace(",00", ""));
         v.addView(liters);
 
-        v.addView(Ui.muted(this, "Цена за единицу, ₸"));
+        v.addView(Ui.muted(this, "Цена за " + ("л".equals(unit) ? "литр" : unit) + ", ₸"));
         final EditText price = Ui.number(this, "0");
         price.setText(Fmt.num2(f.price).replace(",00", ""));
         v.addView(price);
+
+        v.addView(Ui.muted(this, "Сумма, ₸"));
+        final EditText amount = Ui.number(this, "0");
+        amount.setText(Fmt.num2(f.amount).replace(",00", ""));
+        v.addView(amount);
+
+        // Сумма = количество × цена; любое из трёх полей пересчитывает остальные.
+        final boolean[] lock = {false};
+        android.text.TextWatcher watcher = new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            public void afterTextChanged(android.text.Editable e) {
+                if (lock[0]) return;
+                lock[0] = true;
+                try {
+                    double l = Fmt.parse(liters.getText().toString());
+                    double p = Fmt.parse(price.getText().toString());
+                    double a = Fmt.parse(amount.getText().toString());
+                    if (e == liters.getEditableText() || e == price.getEditableText()) {
+                        if (l > 0 && p > 0) amount.setText(Fmt.num2(l * p).replace(",00", ""));
+                    } else {
+                        if (l > 0 && a > 0) {
+                            price.setText(Fmt.num2(a / l).replace(",00", ""));
+                        } else if (p > 0 && a > 0) {
+                            liters.setText(Fmt.num2(a / p).replace(",00", ""));
+                        }
+                    }
+                } finally {
+                    lock[0] = false;
+                }
+            }
+        };
+        liters.addTextChangedListener(watcher);
+        price.addTextChangedListener(watcher);
+        amount.addTextChangedListener(watcher);
 
         v.addView(Ui.muted(this, "Одометр, км"));
         final EditText odo = Ui.number(this, "0");
@@ -190,7 +232,6 @@ public class FuelActivity extends Activity {
 
         v.addView(Ui.muted(this, "Чем платили"));
         final RadioGroup rg = new RadioGroup(this);
-        sources.append("cash,card,agg");
 
         RadioButton cash = new RadioButton(this);
         cash.setId(101);
@@ -227,10 +268,18 @@ public class FuelActivity extends Activity {
                 .setPositiveButton("Сохранить", (d, w) -> {
                     double l = Fmt.parse(liters.getText().toString());
                     double p = Fmt.parse(price.getText().toString());
-                    if (l <= 0 || p <= 0) {
-                        Ui.toast(this, "Нужны объём и цена");
+                    double a = Fmt.parse(amount.getText().toString());
+                    if (l <= 0) {
+                        Ui.toast(this, "Введите количество");
                         return;
                     }
+                    if (p <= 0 && a > 0) p = a / l;
+                    if (p <= 0) {
+                        Ui.toast(this, "Введите цену или сумму");
+                        return;
+                    }
+                    a = l * p;
+
                     int checked = rg.getCheckedRadioButtonId();
                     if (checked == 301) {
                         f.source = C.AGG_BALANCE;
@@ -245,13 +294,12 @@ public class FuelActivity extends Activity {
                     }
                     f.liters = l;
                     f.price = p;
-                    f.amount = l * p;
+                    f.amount = a;
                     double o = Fmt.parse(odo.getText().toString());
                     if (o > 0) f.odometer = o;
                     f.full = full.isChecked();
                     f.updatedAt = System.currentTimeMillis();
 
-                    // Синхронно правим расход смены, иначе суммы разойдутся.
                     Shift s = store.findShift(f.shiftId);
                     if (s != null) {
                         for (Expense e : s.expenses) {
@@ -265,6 +313,11 @@ public class FuelActivity extends Activity {
                     store.save();
                     render();
                 }).show();
+    }
+
+    private String tankOfEntry(FuelEntry f) {
+        FuelType t = store.settings.fuelById(f.fuelTypeId);
+        return Calc.tankOf(t);
     }
 
     private String unitOf(FuelEntry f) {

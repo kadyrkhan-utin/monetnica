@@ -177,6 +177,8 @@ class FuelType {
     String unit = "л";
     double price = 0;
     double normPer100 = 0;
+    /** Бак: LIQUID, GAS, ELECTRIC, HYDROGEN. Сорта бензина живут в одном баке. */
+    String tank = "LIQUID";
 }
 
 /** Заправка. */

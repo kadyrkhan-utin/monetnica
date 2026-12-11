@@ -383,6 +383,7 @@ final class Store {
             fo.put("unit", f.unit);
             fo.put("price", f.price);
             fo.put("normPer100", f.normPer100);
+            fo.put("tank", f.tank);
             fuels.put(fo);
         }
         o.put("fuels", fuels);
@@ -532,6 +533,7 @@ final class Store {
                 f.unit = fo.optString("unit", "л");
                 f.price = fo.optDouble("price", 0);
                 f.normPer100 = fo.optDouble("normPer100", 0);
+                f.tank = fo.optString("tank", "LIQUID");
                 list.add(f);
             }
             if (!list.isEmpty()) s.fuels = list;

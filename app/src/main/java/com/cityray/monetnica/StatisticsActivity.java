@@ -142,15 +142,17 @@ public class StatisticsActivity extends Activity {
         // Расход топлива за период
         LinearLayout fuel = Ui.card(this);
         fuel.addView(Ui.h2(this, "Топливо за период"));
-        for (FuelType t : st.fuels) {
-            Calc.Cons cons = Calc.forPeriod(store.fuel, t.id, filter.from,
-                    filter.to == Long.MAX_VALUE ? System.currentTimeMillis() : filter.to);
+        long to = filter.to == Long.MAX_VALUE ? System.currentTimeMillis() : filter.to;
+        for (String tank : Calc.tanks(st.fuels)) {
+            String unit = "ELECTRIC".equals(tank) ? "кВт·ч" : "л";
+            Calc.Cons cons = Calc.forPeriodTank(store.fuel, st.fuels, tank, filter.from, to);
             if (cons.valid) {
-                fuel.addView(Ui.row(this, t.name, Fmt.num2(cons.per100) + " " + t.unit + "/100 км"));
-                fuel.addView(Ui.muted(this, Fmt.num2(cons.liters) + " " + t.unit
+                fuel.addView(Ui.row(this, Calc.tankName(tank),
+                        Fmt.num2(cons.per100) + " " + unit + "/100 км"));
+                fuel.addView(Ui.muted(this, Fmt.num2(cons.liters) + " " + unit
                         + " на " + Fmt.km(cons.distance)));
             } else {
-                fuel.addView(Ui.row(this, t.name, "—"));
+                fuel.addView(Ui.row(this, Calc.tankName(tank), "—"));
                 fuel.addView(Ui.muted(this, "Нужны заправки «до полного» на границах периода"));
             }
         }

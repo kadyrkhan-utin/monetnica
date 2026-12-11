@@ -1,8 +1,8 @@
 {
-  "versionCode": 14,
-  "versionName": "0.13",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.13.apk",
-  "sha256": "3aa0926ab2cf8d2ddb289f3068f3219b88aa0cf101ff2381f436de010a1a4f5e",
-  "notes": "Статистика с графиками, главная делится на доход и расход, правка расходов и заправок, статья из справочника",
-  "sizeBytes": 155405
+  "versionCode": 15,
+  "versionName": "0.14",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.14.apk",
+  "sha256": "805b9c589e47a05f5fd36532a97fae0aa5471043240c884859464351f5088d88",
+  "notes": "Заработок по записям приходов, расход по баку, правка заправки с суммой, назад в журнале",
+  "sizeBytes": 158061
 }
