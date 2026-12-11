@@ -148,6 +148,15 @@ public class IncomeDetailActivity extends Activity {
     }
 
     private void editPayment(final Payment p) {
+        if (C.CASH.equals(p.source)) {
+            // Наличные правятся в той же форме с номиналами, что и при вводе.
+            startActivity(new Intent(this, CashActivity.class)
+                    .putExtra("shiftId", shift.id)
+                    .putExtra("mode", "editPayment")
+                    .putExtra("paymentId", p.id)
+                    .putExtra("part", "all"));
+            return;
+        }
         final EditText e = Ui.number(this, "сумма, ₸");
         e.setText(Fmt.num2(p.amount).replace(",00", ""));
         LinearLayout v = new LinearLayout(this);

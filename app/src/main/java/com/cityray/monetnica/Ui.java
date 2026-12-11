@@ -393,11 +393,11 @@ final class Ui {
     static LinearLayout card(Activity a) {
         LinearLayout c = new LinearLayout(a);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setPadding(pad(a), dp(a, 14), pad(a), dp(a, 14));
-        c.setBackground(rounded(cardBg, 0, 16, a));
+        c.setPadding(pad(a), dp(a, Design.S4), pad(a), dp(a, Design.S4));
+        c.setBackground(rounded(cardBg, 0, Design.R_CARD, a));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = dp(a, car ? 16 : 12);
+        lp.bottomMargin = dp(a, Design.S3);
         c.setLayoutParams(lp);
         return c;
     }
@@ -426,27 +426,27 @@ final class Ui {
     }
 
     static TextView h2(Context c, String s) {
-        return tv(c, s, text(19, 32), textColor, true);
+        return tv(c, s, text(Design.T_CARD_TITLE, Design.T_CARD_TITLE_CAR), textColor, true);
     }
 
     static TextView body(Context c, String s) {
-        return tv(c, s, text(16, 24), textColor, false);
+        return tv(c, s, text(Design.T_BODY, Design.T_BODY_CAR), textColor, false);
     }
 
     static TextView muted(Context c, String s) {
-        return tv(c, s, text(14, 24), mutedColor, false);
+        return tv(c, s, text(Design.T_MUTED, Design.T_MUTED_CAR), mutedColor, false);
     }
 
     static TextView big(Context c, String s) {
-        return tv(c, s, text(32, 40), textColor, true);
+        return tv(c, s, text(Design.T_BIG, Design.T_BIG_CAR), textColor, true);
     }
 
     static TextView bigAccent(Context c, String s) {
-        return tv(c, s, text(32, 40), accentColor, true);
+        return tv(c, s, text(Design.T_BIG, Design.T_BIG_CAR), accentColor, true);
     }
 
     static TextView bigDanger(Context c, String s) {
-        return tv(c, s, text(32, 40), dangerColor, true);
+        return tv(c, s, text(Design.T_BIG, Design.T_BIG_CAR), dangerColor, true);
     }
 
     static LinearLayout row(Activity a, String label, String value) {
@@ -484,9 +484,9 @@ final class Ui {
         Button b = new Button(a);
         b.setText(text);
         b.setAllCaps(false);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, text(17, 24));
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, text(Design.T_BUTTON, Design.T_BUTTON_CAR));
         b.setTextColor(onAccent);
-        b.setBackground(rounded(accentColor, 0, 14, a));
+        b.setBackground(rounded(accentColor, 0, Design.R_BUTTON, a));
         b.setPadding(dp(a, 16), dp(a, 12), dp(a, 16), dp(a, 12));
         b.setMinHeight(tap(a));
         b.setOnClickListener(l);
@@ -497,9 +497,9 @@ final class Ui {
         Button b = new Button(a);
         b.setText(text);
         b.setAllCaps(false);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, text(17, 24));
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, text(Design.T_BUTTON, Design.T_BUTTON_CAR));
         b.setTextColor(textColor);
-        b.setBackground(rounded(fieldBg, strokeColor, 14, a));
+        b.setBackground(rounded(fieldBg, strokeColor, Design.R_BUTTON, a));
         b.setPadding(dp(a, 16), dp(a, 12), dp(a, 16), dp(a, 12));
         b.setMinHeight(tap(a));
         b.setOnClickListener(l);

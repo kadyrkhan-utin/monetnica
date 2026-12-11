@@ -34,6 +34,7 @@ public class CashActivity extends Activity {
     private boolean notesPart;
     private boolean allPart;
     private boolean incomeMode;
+    private Payment editing;
     private String currency = "KZT";
     private LinearLayout box;
     private LinearLayout tabsRow;
@@ -49,14 +50,21 @@ public class CashActivity extends Activity {
             return;
         }
         end = "end".equals(getIntent().getStringExtra("mode"));
-        incomeMode = "income".equals(getIntent().getStringExtra("mode"));
+        String mode = getIntent().getStringExtra("mode");
+        incomeMode = "income".equals(mode) || "editPayment".equals(mode);
+        String payId = getIntent().getStringExtra("paymentId");
+        if (payId != null) {
+            for (Payment p : shift.payments) {
+                if (p.id.equals(payId)) editing = p;
+            }
+        }
         String part = getIntent().getStringExtra("part");
         if (part == null) part = "all";
         allPart = "all".equals(part);
         notesPart = "notes".equals(part);
 
         ArrayList<Currency> enabled = store.settings.enabledCurrencies();
-        currency = enabled.get(0).code;
+        currency = editing != null ? editing.currency : enabled.get(0).code;
         render();
     }
 
@@ -72,10 +80,13 @@ public class CashActivity extends Activity {
     }
 
     private void render() {
-        String ttl = incomeMode ? "Приход наличными"
+        String ttl = editing != null ? "Правка прихода"
+                : incomeMode ? "Приход наличными"
                 : allPart ? "Наличные" : notesPart ? "Купюры" : "Монеты";
         box = Ui.screen(this, ttl + (incomeMode ? "" : end ? " в конце" : " в начале"), -1);
-        box.addView(Ui.muted(this, incomeMode
+        box.addView(Ui.muted(this, editing != null
+                ? "Исправьте состав купюр и монет — запись пересчитается."
+                : incomeMode
                 ? "Сколько купюр и монет дал пассажир. Каждое «Готово» — отдельная запись прихода."
                 : "От крупных к мелким. Количество штук — сумма считается сама."));
 
@@ -154,8 +165,9 @@ public class CashActivity extends Activity {
         }
         java.util.Collections.sort(list, java.util.Collections.reverseOrder());
 
-        LinkedHashMap<Integer, Integer> values = incomeMode
-                ? new LinkedHashMap<Integer, Integer>()
+        LinkedHashMap<Integer, Integer> values = editing != null
+                ? editing.denoms
+                : incomeMode ? new LinkedHashMap<Integer, Integer>()
                 : shift.cash(currency, end);
         // Номиналы, которых уже нет в настройках, не теряем, но только своего вида:
         // на шаге монет не должно появляться купюр и наоборот.
@@ -250,7 +262,17 @@ public class CashActivity extends Activity {
             return;
         }
         p.amount = sum;
-        shift.addPayment(p);
+
+        if (editing != null) {
+            // Правка существующей записи: заменяем состав и сумму, новую не заводим.
+            editing.currency = currency;
+            editing.denoms.clear();
+            editing.denoms.putAll(p.denoms);
+            editing.amount = sum;
+            shift.updatedAt = System.currentTimeMillis();
+        } else {
+            shift.addPayment(p);
+        }
         store.save();
         setResult(RESULT_OK, new Intent());
         finish();

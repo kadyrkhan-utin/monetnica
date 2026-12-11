@@ -1,8 +1,8 @@
 {
-  "versionCode": 21,
-  "versionName": "0.20",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.20.apk",
-  "sha256": "c691be3bd1e53fba907ba92fdfac3a87ace21e47c71806d0b94f85e9ad1f7851",
-  "notes": "Соцсети иконками на главной, окно «опция не реализована», скрытие блока итогов",
-  "sizeBytes": 179245
+  "versionCode": 22,
+  "versionName": "0.21",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.21.apk",
+  "sha256": "45270579eda4c5f1f875b1b4e9a14508e61f8eac9989e606ffc0198ec73817f4",
+  "notes": "Правка прихода наличных в форме с номиналами",
+  "sizeBytes": 179793
 }
