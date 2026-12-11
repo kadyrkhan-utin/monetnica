@@ -1,8 +1,8 @@
 {
-  "versionCode": 22,
-  "versionName": "0.21",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.21.apk",
-  "sha256": "ec6755edb627a293a53a40758356527380d44ab6157adda24202bd4d01796aa1",
-  "notes": "Дизайн-токены Material 3 и правила для автомобильных экранов",
-  "sizeBytes": 180053
+  "versionCode": 23,
+  "versionName": "0.22",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.22.apk",
+  "sha256": "b9cf1de71724bca5a42448782c98137be8cb45eaecdec9fc7bfedb51c4998145",
+  "notes": "Дизайн-токены Material 3, правила автоэкранов и правка прихода по номиналам",
+  "sizeBytes": 180049
 }
