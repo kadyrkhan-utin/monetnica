@@ -71,6 +71,11 @@
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
 
         <activity
+            android:name=".ShiftDetailActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
+
+        <activity
             android:name=".IncomeJournalActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode"

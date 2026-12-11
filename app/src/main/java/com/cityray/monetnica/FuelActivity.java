@@ -19,7 +19,7 @@ public class FuelActivity extends Activity {
 
     private Store store;
     private LinearLayout box;
-    private int days = 30;
+    private final DateBar filter = DateBar.all();
 
     @Override
     protected void onCreate(Bundle b) {
@@ -44,41 +44,11 @@ public class FuelActivity extends Activity {
     }
 
     private void periodTabs() {
-        LinearLayout tabs = new LinearLayout(this);
-        tabs.setOrientation(LinearLayout.HORIZONTAL);
-        String[] names = {"7 дней", "30 дней", "90 дней", "Всё"};
-        int[] vals = {7, 30, 90, 0};
-        for (int i = 0; i < names.length; i++) {
-            final int d = vals[i];
-            Button b = new Button(this);
-            b.setText(names[i]);
-            b.setAllCaps(false);
-            b.setTextSize(14);
-            boolean sel = days == d;
-            b.setTextColor(sel ? Ui.onAccent : Ui.textColor);
-            b.setBackground(Ui.rounded(sel ? Ui.accentColor : Ui.fieldBg,
-                    sel ? 0 : Ui.strokeColor, 12, this));
-            b.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
-            b.setMinHeight(0);
-            b.setMinimumHeight(0);
-            b.setOnClickListener(v -> {
-                days = d;
-                render();
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            lp.rightMargin = i < names.length - 1 ? Ui.dp(this, 6) : 0;
-            tabs.addView(b, lp);
-        }
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = Ui.dp(this, 8);
-        box.addView(tabs, lp);
+        box.addView(filter.view(this, this::render));
     }
 
     private long from() {
-        if (days == 0) return 0;
-        return System.currentTimeMillis() - days * 24L * 3600 * 1000;
+        return filter.from;
     }
 
     private void consumption() {
@@ -88,7 +58,7 @@ public class FuelActivity extends Activity {
         c.addView(Ui.h2(this, "Расход"));
 
         double money = 0;
-        for (FuelEntry f : store.fuel) if (f.at >= from) money += f.amount;
+        for (FuelEntry f : store.fuel) if (filter.match(f.at)) money += f.amount;
         c.addView(Ui.row(this, "Потрачено на топливо", Fmt.money(money)));
 
         if (store.settings.fuels.isEmpty()) {
@@ -134,6 +104,7 @@ public class FuelActivity extends Activity {
         Collections.sort(list, (a, b) -> Long.compare(b.at, a.at));
         int shown = 0;
         for (final FuelEntry f : list) {
+            if (!filter.match(f.at)) continue;
             if (shown++ >= 60) break;
             FuelType t = store.settings.fuelById(f.fuelTypeId);
             LinearLayout row = new LinearLayout(this);

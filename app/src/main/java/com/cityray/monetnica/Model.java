@@ -164,6 +164,7 @@ class Expense {
     String category = C.CAR;
     double amount = 0;
     String source = C.CASH;
+    String cardId = ""; // если source == CARD
     boolean dependsOnDistance = false;
     boolean system = false;
     long at = System.currentTimeMillis();

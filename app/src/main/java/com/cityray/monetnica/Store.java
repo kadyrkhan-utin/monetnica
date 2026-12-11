@@ -712,6 +712,7 @@ final class Store {
             eo.put("category", e.category);
             eo.put("amount", e.amount);
             eo.put("source", e.source);
+            eo.put("cardId", e.cardId);
             eo.put("dependsOnDistance", e.dependsOnDistance);
             eo.put("system", e.system);
             eo.put("at", e.at);
@@ -794,6 +795,7 @@ final class Store {
                 e.category = eo.optString("category", C.CAR);
                 e.amount = eo.optDouble("amount", 0);
                 e.source = eo.optString("source", C.CASH);
+                e.cardId = eo.optString("cardId", "");
                 e.dependsOnDistance = eo.optBoolean("dependsOnDistance", false);
                 e.system = eo.optBoolean("system", false);
                 e.at = eo.optLong("at", s.startedAt);

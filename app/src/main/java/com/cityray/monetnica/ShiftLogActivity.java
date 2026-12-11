@@ -1,21 +1,26 @@
 package com.cityray.monetnica;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.os.Bundle;
-import android.view.View;
+import android.view.Gravity;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.util.ArrayList;
-import java.util.Calendar;
 
-/** Журнал смен: номера, время, продолжительность, доход и прибыль; удаление здесь. */
+/** Журнал смен: фильтр по датам, страницы, короткая строка, подробности по нажатию. */
 public class ShiftLogActivity extends Activity {
+
+    private static final int PER_PAGE = 10;
 
     private Store store;
     private LinearLayout box;
+    private final DateBar filter = DateBar.all();
+    private int page = 0;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -34,67 +39,93 @@ public class ShiftLogActivity extends Activity {
         Settings st = store.settings;
         box = Ui.screen(this, "Журнал смен", -1);
 
-        ArrayList<ShiftLog.Row> rows = ShiftLog.build(store.shifts, st);
-        int week = countThisWeek();
+        box.addView(filter.view(this, this::render));
+
+        ArrayList<ShiftLog.Row> all = ShiftLog.build(store.shifts, st);
+        ArrayList<ShiftLog.Row> rows = new ArrayList<>();
+        int week = 0;
+        for (ShiftLog.Row r : all) {
+            if (!filter.match(r.shift.startedAt)) continue;
+            rows.add(r);
+            if (r.durationMs > 0 && isThisWeek(r.shift.startedAt)) week++;
+        }
+        java.util.Collections.reverse(rows);
 
         LinearLayout head = Ui.card(this);
-        head.addView(Ui.h2(this, "Смен всего: " + rows.size()));
-        head.addView(Ui.row(this, "За эту неделю", String.valueOf(week)));
+        head.addView(Ui.h2(this, "Смен: " + rows.size()));
+        head.addView(Ui.muted(this, "За эту неделю: " + week));
         Button cfg = Ui.ghost(this, "Настройка журнала", v -> logSettings());
         Ui.addButton(head, cfg);
         box.addView(head);
 
         if (rows.isEmpty()) {
             LinearLayout empty = Ui.card(this);
-            empty.addView(Ui.muted(this, "Смен ещё нет."));
+            empty.addView(Ui.muted(this, "За выбранный период смен нет."));
             box.addView(empty);
             return;
         }
 
-        ArrayList<ShiftLog.Row> desc = new ArrayList<>(rows);
-        java.util.Collections.reverse(desc);
+        int pages = (rows.size() + PER_PAGE - 1) / PER_PAGE;
+        if (page >= pages) page = pages - 1;
+        if (page < 0) page = 0;
 
-        int shown = 0;
-        for (final ShiftLog.Row r : desc) {
-            if (shown++ >= 60) break;
+        int from = page * PER_PAGE;
+        int to = Math.min(from + PER_PAGE, rows.size());
+        for (int i = from; i < to; i++) {
+            final ShiftLog.Row r = rows.get(i);
             LinearLayout c = Ui.card(this);
 
             TextView mask = Ui.body(this, r.mask(st));
             mask.setTypeface(mask.getTypeface(), android.graphics.Typeface.BOLD);
             c.addView(mask);
+            c.addView(Ui.muted(this, Fmt.dateTime(r.shift.startedAt)
+                    + (r.shift.closed ? " → " + Fmt.time(r.shift.endedAt) : " · не закрыта")
+                    + " · " + r.duration()));
+            TextView profit = Ui.muted(this, "Прибыль " + Fmt.money(r.profit));
+            profit.setTextColor(r.profit >= 0 ? Ui.accentColor : Ui.dangerColor);
+            c.addView(profit);
 
-            c.addView(Ui.muted(this, "Начало смены: " + Fmt.dateTime(r.shift.startedAt)));
-            c.addView(Ui.muted(this, "Конец смены: "
-                    + (r.shift.closed ? Fmt.dateTime(r.shift.endedAt) : "не закрыта")));
-            c.addView(Ui.muted(this, "Продолжительность смены: " + r.duration()));
-            c.addView(Ui.row(this, "Доход за смену", Fmt.money(r.revenue)));
-            c.addView(Ui.row(this, "Прибыль за смену", Fmt.money(r.profit),
-                    r.profit >= 0 ? Ui.accentColor : Ui.dangerColor));
-
-            Button del = Ui.danger(this, "Удалить смену", v -> Ui.confirm(this, "Удалить смену?",
-                    r.mask(st) + "\n" + Fmt.dateTime(r.shift.startedAt)
-                            + "\n\nСмена и её заправки удалятся безвозвратно.",
-                    "Удалить", () -> {
-                        store.deleteShift(r.shift.id);
-                        render();
-                    }));
-            Ui.addButton(c, del);
+            c.setOnClickListener(v -> startActivity(new Intent(this, ShiftDetailActivity.class)
+                    .putExtra("shiftId", r.shift.id)));
             box.addView(c);
         }
+
+        // Листание страниц
+        LinearLayout pager = new LinearLayout(this);
+        pager.setOrientation(LinearLayout.HORIZONTAL);
+        pager.setGravity(Gravity.CENTER_VERTICAL);
+        pager.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 12));
+
+        Button prev = Ui.ghost(this, "‹", v -> {
+            if (page > 0) {
+                page--;
+                render();
+            }
+        });
+        Button next = Ui.ghost(this, "›", v -> {
+            if (page < pages - 1) {
+                page++;
+                render();
+            }
+        });
+        TextView info = Ui.body(this, "Страница " + (page + 1) + " из " + pages);
+        info.setGravity(Gravity.CENTER);
+
+        pager.addView(prev, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        pager.addView(info, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        pager.addView(next, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        box.addView(pager);
     }
 
-    private int countThisWeek() {
-        Calendar now = Calendar.getInstance();
-        int w = now.get(Calendar.WEEK_OF_YEAR);
-        int y = now.get(Calendar.YEAR);
-        int n = 0;
-        for (Shift s : store.shifts) {
-            if (s.draft) continue;
-            Calendar c = Calendar.getInstance();
-            c.setTimeInMillis(s.startedAt);
-            if (c.get(Calendar.WEEK_OF_YEAR) == w && c.get(Calendar.YEAR) == y) n++;
-        }
-        return n;
+    private boolean isThisWeek(long time) {
+        java.util.Calendar now = java.util.Calendar.getInstance();
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        c.setTimeInMillis(time);
+        return c.get(java.util.Calendar.WEEK_OF_YEAR) == now.get(java.util.Calendar.WEEK_OF_YEAR)
+                && c.get(java.util.Calendar.YEAR) == now.get(java.util.Calendar.YEAR);
     }
 
     private void logSettings() {
