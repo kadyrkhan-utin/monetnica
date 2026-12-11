@@ -2,7 +2,7 @@
   "versionCode": 24,
   "versionName": "0.23",
   "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.23.apk",
-  "sha256": "a790010d0dda9520ec8dbfe9633c06cb98daa73dd152dda3066e9f044382ef6c",
-  "notes": "Переключатель «на весь экран» для скруглённых углов головного устройства",
-  "sizeBytes": 180633
+  "sha256": "6511ffe305749584ba77b90bd8f59d3913d2a08fddd88ee023214e10e4c14f5a",
+  "notes": "QR теперь внутри блока соцсетей, лишняя кнопка WhatsApp убрана",
+  "sizeBytes": 180433
 }

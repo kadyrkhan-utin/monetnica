@@ -71,8 +71,7 @@ public class MainActivity extends Activity {
         box = Ui.screen(this, "Монетница", Ui.TAB_HOME, "v" + Updater.currentName(this));
         updateCard();
         header();
-        quickActions();
-        socialRow();
+        actionsRow();
         if (store.settings.showMainShift) activeShiftCard();
         else compactShiftCard();
         if (store.settings.showMainTotals) totalsCard();
@@ -170,25 +169,10 @@ public class MainActivity extends Activity {
 
     // ---------- шапка и сообщество ----------
 
+    /** Шапка сообщества: без ссылок — они собраны в ряд иконок ниже. */
     private void header() {
         LinearLayout c = Ui.card(this);
         c.addView(Ui.muted(this, "10kz — Профсоюз Водителей Такси"));
-
-        ArrayList<Link> visible = new ArrayList<>();
-        for (Link l : store.settings.links) {
-            if (l.visible && l.url != null && !l.url.trim().isEmpty()) visible.add(l);
-        }
-        if (visible.isEmpty()) {
-            c.addView(Ui.muted(this, "Ссылки сообщества не заданы."));
-        }
-        for (final Link l : visible) {
-            Button b = Ui.ghost(this, C.linkKindName(l.kind) + " · " + l.title, v -> openLink(l));
-            b.setTextColor(Ui.accentColor);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = Ui.dp(this, 8);
-            c.addView(b, lp);
-        }
         box.addView(c);
     }
 
@@ -288,32 +272,35 @@ public class MainActivity extends Activity {
 
     /** QR для оплаты и WhatsApp сообщества — по центру главной. Можно скрыть в настройках. */
     /** QR для оплаты — по центру главной. Можно скрыть в настройках. */
-    private void quickActions() {
-        if (!store.settings.showMainQr) return;
-
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(android.view.Gravity.CENTER);
-        row.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 4));
-
-        Button qr = Ui.button(this, "QR", v -> startActivity(new Intent(this, QrActivity.class)));
-        row.addView(qr, new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        box.addView(row);
-    }
-
-    /** Ссылки сообщества: по иконке на каждую. Без ссылки — понятное окно вместо перехода. */
-    private void socialRow() {
-        if (!store.settings.showMainWhatsapp) return;
+    /**
+     * Один ряд на главной: QR и иконки сообщества вместе, по центру.
+     * Раньше QR стоял отдельной строкой и выглядел оторванным.
+     */
+    private void actionsRow() {
+        boolean showQr = store.settings.showMainQr;
+        boolean showSocial = store.settings.showMainWhatsapp;
+        if (!showQr && !showSocial) return;
 
         ArrayList<Link> links = new ArrayList<>();
-        for (Link l : store.settings.links) if (l.visible) links.add(l);
-        if (links.isEmpty()) return;
+        if (showSocial) {
+            for (Link l : store.settings.links) if (l.visible) links.add(l);
+        }
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(android.view.Gravity.CENTER);
         row.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 10));
+
+        if (showQr) {
+            Button qr = Ui.button(this, "QR",
+                    v -> startActivity(new Intent(this, QrActivity.class)));
+            qr.setAllCaps(false);
+            int w = Ui.dp(this, Ui.car ? 110 : 84);
+            LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(w,
+                    Ui.tap(this));
+            qlp.rightMargin = Ui.dp(this, 10);
+            row.addView(qr, qlp);
+        }
 
         int side = Ui.dp(this, Ui.car ? 52 : 42);
         for (final Link l : links) {
@@ -328,6 +315,7 @@ public class MainActivity extends Activity {
             iv.setOnClickListener(v -> openLink(l));
             row.addView(iv);
         }
+
         box.addView(row);
     }
 
