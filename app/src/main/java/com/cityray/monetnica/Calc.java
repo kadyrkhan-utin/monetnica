@@ -228,21 +228,23 @@ final class Calc {
         r.cashRevenue = r.cashEndSum - r.cashStartSum + r.cashCashOut;
 
         for (Currency c : st.enabledCurrencies()) {
-            r.cashIncomeKzt += cashSum(s.cashIncome.get(c.code)) * c.rate;
+            r.cashIncomeKzt += s.cashIncomeSum(c.code) * c.rate;
         }
-        r.cardIncome = s.cardIncome;
+        for (Payment p : s.payments) {
+            if (C.CARD.equals(p.source)) {
+                Double was = r.cardIncome.get(p.cardId);
+                r.cardIncome.put(p.cardId, (was == null ? 0 : was) + p.amount);
+            }
+        }
 
         r.incomeCash = r.cashIncomeKzt;
         double cards = 0;
-        for (Double v : s.cardIncome.values()) cards += v == null ? 0 : v;
+        for (Double v : r.cardIncome.values()) cards += v == null ? 0 : v;
         r.incomeCards = cards;
         r.incomeKaspi = s.kaspi;
         r.incomeWithdrawn = s.aggWithdrawn;
         r.incomeByRecords = r.incomeCash + r.incomeCards + r.incomeKaspi + r.incomeWithdrawn;
-        boolean hasCashRecords = false;
-        for (java.util.LinkedHashMap<Integer, Integer> m : s.cashIncome.values()) {
-            if (m != null && !m.isEmpty()) hasCashRecords = true;
-        }
+        boolean hasCashRecords = !s.cashPayments().isEmpty();
         // Режим записей включается, когда водитель реально вёл приходы:
         // без этого старые смены считались бы по одним переводам.
         r.recordsMode = hasCashRecords || cards > 0;
@@ -410,22 +412,27 @@ final class Calc {
     // ---------- расход по баку ----------
 
     static String tankOf(FuelType t) {
-        return t == null || t.tank == null ? "LIQUID" : t.tank;
+        String tank = t == null || t.tank == null ? "PETROL" : t.tank;
+        // Старые файлы писали LIQUID: это был общий бак бензина.
+        return "LIQUID".equals(tank) ? "PETROL" : tank;
     }
 
     static String guessTank(String name) {
         String n = name == null ? "" : name.toLowerCase();
+        if (n.contains("дизел") || n.contains("дт") || n.contains("соляр")) return "DIESEL";
         if (n.contains("газ") || n.contains("пропан") || n.contains("метан")) return "GAS";
         if (n.contains("электро") || n.contains("заряд") || n.contains("квт")) return "ELECTRIC";
         if (n.contains("водород")) return "HYDROGEN";
-        return "LIQUID";
+        return "PETROL";
     }
 
     static String tankName(String tank) {
+        if ("PETROL".equals(tank)) return "Бензин";
+        if ("DIESEL".equals(tank)) return "Дизель";
         if ("GAS".equals(tank)) return "Газ";
         if ("ELECTRIC".equals(tank)) return "Электричество";
         if ("HYDROGEN".equals(tank)) return "Водород";
-        return "Бензин и дизель";
+        return "Бензин";
     }
 
     private static boolean sameTank(FuelEntry f, java.util.List<FuelType> fuels, String tankId) {
@@ -507,7 +514,7 @@ final class Calc {
             String tank = tankOf(t);
             if (!out.contains(tank)) out.add(tank);
         }
-        if (out.isEmpty()) out.add("LIQUID");
+        if (out.isEmpty()) out.add("PETROL");
         return out;
     }
 }

@@ -194,11 +194,13 @@ public class SettingsGarageActivity extends Activity {
         v.addView(norm);
 
         v.addView(Ui.muted(this, "Бак"));
-        v.addView(Ui.muted(this, "92-й и 95-й живут в одном баке, газ — в своём. "
-                + "От этого зависит расчёт расхода."));
+        v.addView(Ui.muted(this, "Выберите бак, в который заливается это топливо. "
+                + "92, 95 и 98 идут в бензиновый бак и считаются вместе; дизель, газ и "
+                + "электричество — каждый в своём."));
         final RadioGroup tanks = new RadioGroup(this);
-        String[] tankNames = {"Бензин и дизель", "Газ", "Электричество", "Водород"};
-        String[] tankIds = {"LIQUID", "GAS", "ELECTRIC", "HYDROGEN"};
+        String[] tankNames = {"Бензиновый бак", "Дизельный бак", "Газовый баллон",
+                "Электричество", "Водород"};
+        String[] tankIds = {"PETROL", "DIESEL", "GAS", "ELECTRIC", "HYDROGEN"};
         for (int i = 0; i < tankIds.length; i++) {
             RadioButton rb = new RadioButton(this);
             rb.setId(5000 + i);

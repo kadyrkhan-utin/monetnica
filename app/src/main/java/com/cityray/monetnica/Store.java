@@ -668,11 +668,9 @@ final class Store {
         o.put("odoEnd", s.odoEnd);
         o.put("cashStart", cashToJson(s.cashStart));
         o.put("cashEnd", cashToJson(s.cashEnd));
-        o.put("cashIncome", cashToJson(s.cashIncome));
-
-        JSONObject ci = new JSONObject();
-        for (String k : s.cardIncome.keySet()) ci.put(k, s.cardIncome.get(k));
-        o.put("cardIncome", ci);
+        JSONArray pays = new JSONArray();
+        for (Payment p : s.payments) pays.put(payToJson(p));
+        o.put("payments", pays);
         o.put("kaspi", s.kaspi);
         o.put("kaspiStart", s.kaspiStart);
         o.put("kaspiEnd", s.kaspiEnd);
@@ -739,8 +737,16 @@ final class Store {
         s.odoEnd = o.optDouble("odoEnd", 0);
         s.cashStart = cashFrom(o.optJSONObject("cashStart"));
         s.cashEnd = cashFrom(o.optJSONObject("cashEnd"));
-        s.cashIncome = cashFrom(o.optJSONObject("cashIncome"));
+        JSONArray pays = o.optJSONArray("payments");
+        if (pays != null) {
+            for (int i = 0; i < pays.length(); i++) {
+                JSONObject po = pays.optJSONObject(i);
+                if (po != null) s.payments.add(payFrom(po));
+            }
+        }
 
+        // Файлы до 0.15 хранили только суммы: разворачиваем их в одну запись на карту и валюту.
+        s.cashIncome = cashFrom(o.optJSONObject("cashIncome"));
         JSONObject ci = o.optJSONObject("cardIncome");
         if (ci != null) {
             Iterator<String> it = ci.keys();
@@ -748,6 +754,33 @@ final class Store {
                 String k = it.next();
                 s.cardIncome.put(k, ci.optDouble(k, 0));
             }
+        }
+        if (s.payments.isEmpty()) {
+            for (java.util.Map.Entry<String, java.util.LinkedHashMap<Integer, Integer>> e
+                    : s.cashIncome.entrySet()) {
+                Payment p = new Payment();
+                p.source = C.CASH;
+                p.currency = e.getKey();
+                p.at = s.startedAt;
+                p.denoms = e.getValue();
+                p.amount = Calc.notesSum(p.denoms, null) + 0;
+                double sum = 0;
+                for (java.util.Map.Entry<Integer, Integer> d : p.denoms.entrySet()) {
+                    sum += (double) d.getKey() * d.getValue();
+                }
+                p.amount = sum;
+                if (p.amount > 0) s.payments.add(p);
+            }
+            for (java.util.Map.Entry<String, Double> e : s.cardIncome.entrySet()) {
+                Payment p = new Payment();
+                p.source = C.CARD;
+                p.cardId = e.getKey();
+                p.at = s.startedAt;
+                p.amount = e.getValue() == null ? 0 : e.getValue();
+                if (p.amount > 0) s.payments.add(p);
+            }
+            s.cashIncome.clear();
+            s.cardIncome.clear();
         }
         s.kaspi = o.optDouble("kaspi", 0);
         s.kaspiStart = o.optDouble("kaspiStart", 0);
@@ -809,6 +842,45 @@ final class Store {
         return s;
     }
 
+    private static JSONObject payToJson(Payment p) {
+        JSONObject o = new JSONObject();
+        try {
+            o.put("id", p.id);
+            o.put("at", p.at);
+            o.put("source", p.source);
+            o.put("cardId", p.cardId);
+            o.put("currency", p.currency);
+            o.put("amount", p.amount);
+            JSONObject d = new JSONObject();
+            for (Integer k : p.denoms.keySet()) d.put(String.valueOf(k), p.denoms.get(k));
+            o.put("denoms", d);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+        return o;
+    }
+
+    private static Payment payFrom(JSONObject o) {
+        Payment p = new Payment();
+        p.id = o.optString("id", C.uid());
+        p.at = o.optLong("at", 0);
+        p.source = o.optString("source", C.CASH);
+        p.cardId = o.optString("cardId", "");
+        p.currency = o.optString("currency", "KZT");
+        p.amount = o.optDouble("amount", 0);
+        JSONObject d = o.optJSONObject("denoms");
+        if (d != null) {
+            Iterator<String> it = d.keys();
+            while (it.hasNext()) {
+                String k = it.next();
+                try {
+                    p.denoms.put(Integer.parseInt(k), d.optInt(k, 0));
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        return p;
+    }
     private static JSONObject cashToJson(LinkedHashMap<String, LinkedHashMap<Integer, Integer>> m)
             throws Exception {
         JSONObject out = new JSONObject();

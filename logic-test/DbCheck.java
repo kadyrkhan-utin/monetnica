@@ -34,7 +34,7 @@ public class DbCheck {
                     + ", конец " + Fmt.num2(r.cashEndSum)
                     + ", приход " + Fmt.num2(r.cashIncomeKzt));
             System.out.println("  расходов: " + s.expenses.size() + ", заправок: " + d.fuel.size()
-                    + ", приход по картам: " + s.cardIncome.size());
+                    + ", записей прихода: " + s.payments.size());
             System.out.println("  доход " + Fmt.num2(r.revenue) + ", прибыль " + Fmt.num2(r.profit));
         }
         System.out.println("закрытых смен: " + closed);

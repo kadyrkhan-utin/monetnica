@@ -6,6 +6,7 @@ import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.view.ViewGroup;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
@@ -138,7 +139,7 @@ public class ExpenseJournalActivity extends Activity {
         v.addView(rg);
 
         v.addView(Ui.muted(this, "Откуда деньги"));
-        final RadioGroup payGroup = PayPicker.group(this, store, e.source, e.cardId);
+        final RadioGroup payGroup = PayPicker.group(this, store, e.source, e.cardId, true);
         v.addView(payGroup);
 
         Ui.dialog(this).setTitle("Правка расхода").setView(v)

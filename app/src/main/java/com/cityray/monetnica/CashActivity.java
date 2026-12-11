@@ -63,8 +63,12 @@ public class CashActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
-        collect();
-        store.save();
+        // Приход добавляется только кнопкой «Готово»: иначе экран добавил бы запись
+        // при каждом сворачивании.
+        if (!incomeMode) {
+            collect();
+            store.save();
+        }
     }
 
     private void render() {
@@ -72,8 +76,13 @@ public class CashActivity extends Activity {
                 : allPart ? "Наличные" : notesPart ? "Купюры" : "Монеты";
         box = Ui.screen(this, ttl + (incomeMode ? "" : end ? " в конце" : " в начале"), -1);
         box.addView(Ui.muted(this, incomeMode
-                ? "Сколько купюр и монет дал пассажир. Форма пустая: заполняйте только приход."
+                ? "Сколько купюр и монет дал пассажир. Каждое «Готово» — отдельная запись прихода."
                 : "От крупных к мелким. Количество штук — сумма считается сама."));
+
+        if (incomeMode) {
+            Button top = Ui.button(this, "Готово", v -> finishIncome());
+            Ui.addButton(box, top);
+        }
 
         tabsRow = new LinearLayout(this);
         tabsRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -90,12 +99,14 @@ public class CashActivity extends Activity {
         totalCard.addView(currencyTotalView);
         box.addView(totalCard);
 
-        Button done = Ui.button(this, "Готово, дальше", v -> {
-            collect();
-            store.save();
-            setResult(RESULT_OK, new Intent());
-            finish();
-        });
+        Button done = incomeMode
+                ? Ui.button(this, "Готово", v -> finishIncome())
+                : Ui.button(this, "Готово, дальше", v -> {
+                    collect();
+                    store.save();
+                    setResult(RESULT_OK, new Intent());
+                    finish();
+                });
         Ui.addButton(box, done);
 
         buildCurrencyTabs();
@@ -144,7 +155,7 @@ public class CashActivity extends Activity {
         java.util.Collections.sort(list, java.util.Collections.reverseOrder());
 
         LinkedHashMap<Integer, Integer> values = incomeMode
-                ? shift.cashIncome(currency)
+                ? new LinkedHashMap<Integer, Integer>()
                 : shift.cash(currency, end);
         // Номиналы, которых уже нет в настройках, не теряем, но только своего вида:
         // на шаге монет не должно появляться купюр и наоборот.
@@ -215,23 +226,42 @@ public class CashActivity extends Activity {
         recalc();
     }
 
-    /** Складывает введённое обратно в смену: приход — плюсом, пересчёт — заменой. */
+    /** Добавляет одну запись прихода и закрывает экран. */
+    private void finishIncome() {
+        Currency c = store.settings.currency(currency);
+        if (c == null) {
+            finish();
+            return;
+        }
+        Payment p = new Payment();
+        p.source = C.CASH;
+        p.currency = currency;
+        p.at = System.currentTimeMillis();
+        double sum = 0;
+        for (Map.Entry<Integer, EditText> e : fields.entrySet()) {
+            int denom = e.getKey();
+            int count = (int) Fmt.parse(e.getValue().getText().toString());
+            if (count <= 0) continue;
+            p.denoms.put(denom, count);
+            sum += (double) denom * count;
+        }
+        if (sum <= 0) {
+            Ui.toast(this, "Ничего не введено");
+            return;
+        }
+        p.amount = sum;
+        shift.addPayment(p);
+        store.save();
+        setResult(RESULT_OK, new Intent());
+        finish();
+    }
+
+    /** Складывает введённое обратно в смену: пересчёт заменяет значения. */
     private void collect() {
         Currency c = store.settings.currency(currency);
         if (c == null) return;
 
-        if (incomeMode) {
-            // Приход не суммируется вслепую: форма открывается с уже введённым,
-            // сохранение заменяет значения. Иначе повторное открытие удваивало сумму.
-            LinkedHashMap<Integer, Integer> income = shift.cashIncome(currency);
-            income.clear();
-            for (Map.Entry<Integer, EditText> e : fields.entrySet()) {
-                int denom = e.getKey();
-                int count = (int) Fmt.parse(e.getValue().getText().toString());
-                if (count > 0) income.put(denom, count);
-            }
-            return;
-        }
+        if (incomeMode) return; // приход добавляет finishIncome(), а не сворачивание экрана
 
         LinkedHashMap<Integer, Integer> target = shift.cash(currency, end);
         for (Map.Entry<Integer, EditText> e : fields.entrySet()) {

@@ -14,11 +14,17 @@ final class PayPicker {
 
     static final int ID_CASH = 100;
     static final int ID_CARD = 200;
+    static final int ID_AGG = 300;
 
     private PayPicker() {
     }
 
     static RadioGroup group(Activity a, Store store, String source, String cardId) {
+        return group(a, store, source, cardId, false);
+    }
+
+    static RadioGroup group(Activity a, Store store, String source, String cardId,
+                            boolean allowAgg) {
         RadioGroup rg = new RadioGroup(a);
         rg.setOrientation(RadioGroup.VERTICAL);
 
@@ -42,6 +48,16 @@ final class PayPicker {
                 rg.check(ID_CARD + i);
             }
         }
+        if (allowAgg) {
+            RadioButton agg = new RadioButton(a);
+            agg.setId(ID_AGG);
+            agg.setText("Баланс " + store.settings.aggName);
+            agg.setTextColor(Ui.textColor);
+            agg.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 16);
+            rg.addView(agg);
+            if (C.AGG_BALANCE.equals(source)) rg.check(ID_AGG);
+        }
+
         if (rg.getCheckedRadioButtonId() == -1) {
             // источник не найден (карту удалили) — показываем наличные, но не врём молча
             rg.check(ID_CASH);
@@ -52,6 +68,7 @@ final class PayPicker {
     /** @return {source, cardId} */
     static String[] read(RadioGroup rg, Store store) {
         int checked = rg.getCheckedRadioButtonId();
+        if (checked == ID_AGG) return new String[]{C.AGG_BALANCE, ""};
         if (checked >= ID_CARD) {
             List<Card> cards = store.settings.enabledCards();
             int idx = checked - ID_CARD;

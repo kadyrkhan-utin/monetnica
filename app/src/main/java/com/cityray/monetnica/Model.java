@@ -300,27 +300,55 @@ class Shift {
     ArrayList<Withdrawal> withdrawals = new ArrayList<>();
     ArrayList<CardAmount> cardAmounts = new ArrayList<>();
 
-    /** Приход за смену: карта -> сумма, которую перечислил пассажир. */
+    /** Все приходы за смену: каждая запись отдельно, чтобы её можно было проверить и поправить. */
+    ArrayList<Payment> payments = new ArrayList<>();
+
+    /** Старые файлы хранили только итоги; оставлено для чтения и переноса. */
     LinkedHashMap<String, Double> cardIncome = new LinkedHashMap<>();
-    /** Приход наличными по номиналам: валюта -> номинал -> количество. */
     LinkedHashMap<String, LinkedHashMap<Integer, Integer>> cashIncome = new LinkedHashMap<>();
 
-    double cardIncomeFor(String cardId) {
-        Double v = cardIncome.get(cardId);
-        return v == null ? 0 : v;
+    ArrayList<Payment> cashPayments() {
+        ArrayList<Payment> out = new ArrayList<>();
+        for (Payment p : payments) if (C.CASH.equals(p.source)) out.add(p);
+        return out;
     }
 
-    void addCardIncome(String cardId, double sum) {
-        cardIncome.put(cardId, cardIncomeFor(cardId) + sum);
-    }
-
-    LinkedHashMap<Integer, Integer> cashIncome(String currency) {
-        LinkedHashMap<Integer, Integer> m = cashIncome.get(currency);
-        if (m == null) {
-            m = new LinkedHashMap<>();
-            cashIncome.put(currency, m);
+    ArrayList<Payment> cardPayments(String cardId) {
+        ArrayList<Payment> out = new ArrayList<>();
+        for (Payment p : payments) {
+            if (C.CARD.equals(p.source) && cardId.equals(p.cardId)) out.add(p);
         }
-        return m;
+        return out;
+    }
+
+    double cashIncomeSum(String currency) {
+        double sum = 0;
+        for (Payment p : payments) {
+            if (C.CASH.equals(p.source) && p.currency.equals(currency)) sum += p.amount;
+        }
+        return sum;
+    }
+
+    double cardIncomeFor(String cardId) {
+        double sum = 0;
+        for (Payment p : payments) {
+            if (C.CARD.equals(p.source) && cardId.equals(p.cardId)) sum += p.amount;
+        }
+        return sum;
+    }
+
+    double cashIncomeTotal(double rate) {
+        double sum = 0;
+        for (Payment p : payments) {
+            if (C.CASH.equals(p.source)) sum += p.amount * rate;
+        }
+        return sum;
+    }
+
+    void addPayment(Payment p) {
+        if (p.at == 0) p.at = System.currentTimeMillis();
+        payments.add(p);
+        updatedAt = System.currentTimeMillis();
     }
 
     double withdrawnFor(String cardId) {
@@ -460,4 +488,15 @@ class Settings {
     static boolean isNote(int denom) {
         return denom >= 500;
     }
+}
+
+/** Один приход: наличными по номиналам или перевод на карту. */
+class Payment {
+    String id = C.uid();
+    long at = System.currentTimeMillis();
+    String source = C.CASH; // CASH или CARD
+    String cardId = "";
+    String currency = "KZT";
+    double amount = 0;
+    LinkedHashMap<Integer, Integer> denoms = new LinkedHashMap<>();
 }

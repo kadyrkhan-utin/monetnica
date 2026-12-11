@@ -119,7 +119,7 @@ public class ShiftActivity extends Activity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         double cashIn = 0;
         for (Currency c : st.enabledCurrencies()) {
-            cashIn += Calc.cashSum(shift.cashIncome.get(c.code)) * c.rate;
+            cashIn += shift.cashIncomeSum(c.code) * c.rate;
         }
         addTile(row, "Наличные", Fmt.money(cashIn),
                 () -> startActivity(new Intent(this, CashActivity.class)
@@ -136,7 +136,11 @@ public class ShiftActivity extends Activity {
             }
             addTile(row, card.name, Fmt.money(shift.cardIncomeFor(card.id)),
                     () -> askAmount("Поступление на " + card.name, "Сумма, ₸", 0, sum -> {
-                        shift.addCardIncome(card.id, sum);
+                        Payment p = new Payment();
+                        p.source = C.CARD;
+                        p.cardId = card.id;
+                        p.amount = sum;
+                        shift.addPayment(p);
                         touch();
                     }));
             inRow++;
