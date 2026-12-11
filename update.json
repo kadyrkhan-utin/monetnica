@@ -1,8 +1,8 @@
 {
-  "versionCode": 17,
-  "versionName": "0.16",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.16.apk",
-  "sha256": "3ac6fe3cdee0f3dfe46a5a4ad500aba9a8633b6ddae468d60fb7960c86a83459",
-  "notes": "QR-код, инструкция, пауза смены, масштаб в диалогах, Монетница таксиста",
-  "sizeBytes": 168449
+  "versionCode": 18,
+  "versionName": "0.17",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.17.apk",
+  "sha256": "06689db6858ec4037848e696b8979542469178096aea2101ae3904b3099bad42",
+  "notes": "Виджеты открывают отдельные окна заправки, расхода и оплаты",
+  "sizeBytes": 173505
 }

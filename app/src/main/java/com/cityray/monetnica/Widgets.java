@@ -27,6 +27,11 @@ public class Widgets {
 
         abstract int icon();
 
+        /** Экран, который открывает кнопка: отдельное окно, без оболочки программы. */
+        Class<?> target() {
+            return MainActivity.class;
+        }
+
         @Override
         public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
             for (int id : ids) {
@@ -34,8 +39,9 @@ public class Widgets {
                 views.setTextViewText(R.id.widget_title, label());
                 views.setImageViewResource(R.id.widget_icon, icon());
 
-                Intent i = new Intent(context, MainActivity.class);
+                Intent i = new Intent(context, target());
                 i.putExtra(EXTRA_ACTION, action());
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
                 PendingIntent pi = PendingIntent.getActivity(context, action().hashCode(), i,
                         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -57,6 +63,10 @@ public class Widgets {
         int icon() {
             return R.drawable.ic_tab_fuel;
         }
+
+        Class<?> target() {
+            return QuickFuelActivity.class;
+        }
     }
 
     public static class Expense extends ActionBase {
@@ -71,6 +81,10 @@ public class Widgets {
         int icon() {
             return R.drawable.ic_widget_expense;
         }
+
+        Class<?> target() {
+            return QuickExpenseActivity.class;
+        }
     }
 
     public static class Pay extends ActionBase {
@@ -84,6 +98,10 @@ public class Widgets {
 
         int icon() {
             return R.drawable.ic_widget_pay;
+        }
+
+        Class<?> target() {
+            return QuickPayActivity.class;
         }
     }
 
@@ -122,6 +140,31 @@ public class Widgets {
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             views.setOnClickPendingIntent(R.id.widget_root, pi);
             return views;
+        }
+    }
+
+    /** Переставить кнопки на новые экраны: старые виджеты хранят прежний обработчик. */
+    static void refreshAll(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        Class<?>[] providers = {Fuel.class, Expense.class, Pay.class, Summary.class};
+        for (Class<?> p : providers) {
+            try {
+                ComponentName name = new ComponentName(context, p);
+                int[] ids = manager.getAppWidgetIds(name);
+                if (ids == null) continue;
+                for (int id : ids) {
+                    if (p == Summary.class) {
+                        manager.updateAppWidget(id, Summary.build(context));
+                    } else {
+                        android.content.Intent i = new android.content.Intent(
+                                AppWidgetManager.ACTION_APPWIDGET_UPDATE);
+                        i.setComponent(name);
+                        i.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, new int[]{id});
+                        context.sendBroadcast(i);
+                    }
+                }
+            } catch (Exception ignored) {
+            }
         }
     }
 
