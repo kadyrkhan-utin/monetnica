@@ -79,6 +79,9 @@ public class SettingsAboutActivity extends Activity {
         err.addView(Ui.muted(this, "Программа пишет журнал ошибок. Отправьте его разработчику — "
                 + "по нему видно, что случилось."));
         Button report = Ui.ghost(this, "Отправить журнал ошибок", v -> {
+            Diag.info(this, "нажата кнопка отчёта: смен " + store.shifts.size()
+                    + ", активная " + (store.activeShift() == null ? "нет" : "есть")
+                    + ", данных " + store.shifts.size() + " шт.");
             Diag.write(this, "по кнопке", null);
             Diag.report(this);
         });

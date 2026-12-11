@@ -1,8 +1,8 @@
 {
-  "versionCode": 18,
-  "versionName": "0.17",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.17.apk",
-  "sha256": "06689db6858ec4037848e696b8979542469178096aea2101ae3904b3099bad42",
-  "notes": "Виджеты открывают отдельные окна заправки, расхода и оплаты",
-  "sizeBytes": 173505
+  "versionCode": 19,
+  "versionName": "0.18",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.18.apk",
+  "sha256": "58d6b963d6e74d37c258d3695348d589148015a02516b7514daf84f0925b541d",
+  "notes": "QR загружается с уменьшением и разбором форматов, журнал ошибок с событиями и данными устройства",
+  "sizeBytes": 175577
 }

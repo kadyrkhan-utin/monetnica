@@ -59,6 +59,22 @@ final class Diag {
         }
     }
 
+    /** Событие без аварии: по нему видно, что программа делала перед сбоем. */
+    static void info(Context ctx, String line) {
+        try {
+            File dir = new File(ctx.getFilesDir(), DIR);
+            if (!dir.exists() && !dir.mkdirs()) return;
+            File f = new File(dir, "events.txt");
+            String stamp = new SimpleDateFormat("dd.MM HH:mm:ss", Locale.US).format(new Date());
+            FileOutputStream fos = new FileOutputStream(f, true);
+            OutputStreamWriter w = new OutputStreamWriter(fos, StandardCharsets.UTF_8);
+            w.write(stamp + " · " + line + "\n");
+            w.close();
+            fos.close();
+        } catch (Exception ignored) {
+        }
+    }
+
     static ArrayList<File> files(Context ctx) {
         ArrayList<File> out = new ArrayList<>();
         File dir = new File(ctx.getFilesDir(), DIR);
@@ -70,11 +86,25 @@ final class Diag {
         return out;
     }
 
+    private static long freeMb(Context ctx) {
+        try {
+            return ctx.getFilesDir().getUsableSpace() / (1024 * 1024);
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
     /** Отправить журнал разработчику: почта, Telegram или любой мессенджер из системного списка. */
     static void report(Context ctx) {
         StringBuilder sb = new StringBuilder();
         sb.append("Монетница ").append(Updater.currentName(ctx)).append('\n');
-        sb.append("Подробности: ").append(ctx.getPackageName()).append('\n');
+        sb.append("Устройство: ").append(android.os.Build.MANUFACTURER).append(' ')
+                .append(android.os.Build.MODEL).append('\n');
+        sb.append("Android ").append(android.os.Build.VERSION.RELEASE)
+                .append(" / API ").append(android.os.Build.VERSION.SDK_INT).append('\n');
+        sb.append("Время: ").append(new Date().toString()).append('\n');
+        sb.append("Свободно памяти: ").append(freeMb(ctx)).append(" МБ\n");
+        sb.append("Журналов: ").append(files(ctx).size()).append('\n');
         for (File f : files(ctx)) {
             sb.append("\n--- ").append(f.getName()).append(" ---\n");
             try {
@@ -87,7 +117,11 @@ final class Diag {
                 sb.append("не прочитан");
             }
         }
-        if (files(ctx).isEmpty()) sb.append("\nЖурнал пуст: ошибок не записано.");
+        if (files(ctx).isEmpty()) {
+            sb.append("\nЖурнал пуст: ошибок не записано.\n"
+                    + "Это значит, что программа не падала, а кнопка только отметила момент.\n"
+                    + "Напишите словами, что делали перед этим: так найдётся быстрее.");
+        }
 
         Intent i = new Intent(Intent.ACTION_SEND);
         i.setType("text/plain");
