@@ -61,7 +61,7 @@ public class Widgets {
         }
 
         int icon() {
-            return R.drawable.ic_tab_fuel;
+            return R.drawable.ic_widget_fuel;
         }
 
         Class<?> target() {
@@ -102,6 +102,25 @@ public class Widgets {
 
         Class<?> target() {
             return QuickPayActivity.class;
+        }
+    }
+
+    /** QR-код: сразу открывает экран оплаты на весь экран. */
+    public static class Qr extends ActionBase {
+        String action() {
+            return "qr";
+        }
+
+        String label() {
+            return "QR-код";
+        }
+
+        int icon() {
+            return R.drawable.ic_widget_qr;
+        }
+
+        Class<?> target() {
+            return QrActivity.class;
         }
     }
 
@@ -146,7 +165,7 @@ public class Widgets {
     /** Переставить кнопки на новые экраны: старые виджеты хранят прежний обработчик. */
     static void refreshAll(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        Class<?>[] providers = {Fuel.class, Expense.class, Pay.class, Summary.class};
+        Class<?>[] providers = {Fuel.class, Expense.class, Pay.class, Qr.class, Summary.class};
         for (Class<?> p : providers) {
             try {
                 ComponentName name = new ComponentName(context, p);

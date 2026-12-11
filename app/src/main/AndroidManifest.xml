@@ -207,7 +207,7 @@
             android:name=".Widgets$Fuel"
             android:exported="true"
             android:label="Монетница: Заправка"
-            android:icon="@drawable/ic_tab_fuel">
+            android:icon="@drawable/ic_widget_fuel">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -243,10 +243,23 @@
         </receiver>
 
         <receiver
+            android:name=".Widgets$Qr"
+            android:exported="true"
+            android:label="Монетница: QR-код"
+            android:icon="@drawable/ic_widget_qr">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/w_info_action" />
+        </receiver>
+
+        <receiver
             android:name=".Widgets$Summary"
             android:exported="true"
             android:label="Монетница: Смена"
-            android:icon="@mipmap/ic_launcher">
+            android:icon="@drawable/ic_widget_summary">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

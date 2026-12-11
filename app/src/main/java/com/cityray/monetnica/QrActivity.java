@@ -6,6 +6,9 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
+import android.view.MotionEvent;
+import android.view.View;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -20,11 +23,45 @@ public class QrActivity extends Activity {
 
     private Store store;
 
+    private long lastTap;
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         Ui.applyTheme(this);
         store = Store.get(this);
+        hideSystemUi();
+    }
+
+    /** Экран для пассажира: без строки состояния и кнопок навигации. */
+    private void hideSystemUi() {
+        View decor = getWindow().getDecorView();
+        decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) hideSystemUi();
+    }
+
+    /** Двойное касание закрывает экран — водителю не нужно искать «назад». */
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (ev.getActionMasked() == MotionEvent.ACTION_UP) {
+            long now = SystemClock.elapsedRealtime();
+            if (now - lastTap < 400) {
+                finish();
+                return true;
+            }
+            lastTap = now;
+        }
+        return super.dispatchTouchEvent(ev);
     }
 
     @Override
@@ -87,6 +124,13 @@ public class QrActivity extends Activity {
 
         if (wantPhone && !st.qrPhoneTop) {
             box.addView(numberBlock());
+        }
+
+        // Подсказка только если экран открыт виджетом: водитель знает, как закрыть.
+        if (getIntent() != null && getIntent().hasExtra(Widgets.EXTRA_ACTION)) {
+            android.widget.TextView hint = Ui.muted(this, "двойное касание — закрыть");
+            hint.setGravity(Gravity.CENTER);
+            box.addView(hint);
         }
     }
 
