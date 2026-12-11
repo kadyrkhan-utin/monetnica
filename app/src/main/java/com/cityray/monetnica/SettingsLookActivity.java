@@ -96,6 +96,28 @@ public class SettingsLookActivity extends Activity {
         });
         qr.addView(showTotals);
         box.addView(qr);
+
+        LinearLayout screenCard = Ui.card(this);
+        screenCard.addView(Ui.h2(this, "Экран"));
+        screenCard.addView(Ui.muted(this, "На головных устройствах углы часто скруглены, "
+                + "а сверху бывает вырез под камеру. «С полями» — окно целиком внутри "
+                + "прямоугольника, ничего не обрежется, но по краям останутся тёмные полосы. "
+                + "«На весь экран» — картинка заполняет весь дисплей, а меню и шапка сами "
+                + "отодвигаются от опасных краёв."));
+
+        final CheckBox full = new CheckBox(this);
+        full.setText("На весь экран, в скруглённые углы");
+        full.setTextColor(Ui.textColor);
+        full.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 16);
+        full.setChecked(store.settings.fullscreenEdges);
+        full.setOnCheckedChangeListener((b, v) -> {
+            store.settings.fullscreenEdges = v;
+            store.save();
+            // Режим окна применяется при создании экрана, поэтому перерисовываем.
+            recreate();
+        });
+        screenCard.addView(full);
+        box.addView(screenCard);
     }
 
     private void themeCard() {

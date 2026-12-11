@@ -415,6 +415,7 @@ class Settings {
     boolean showMainQr = true;      // показывать кнопку QR на главной
     boolean showMainWhatsapp = true; // показывать соцсети на главной
     boolean showMainTotals = true;   // показывать блок «Итоги» на главной
+    boolean fullscreenEdges = false; // рисовать в скруглённые углы и вырез (ALWAYS вместо NEVER)
     int colorScheme = 0;            // 0 зелёная, 1 синяя, 2 фиолетовая, 3 оранжевая
 
     boolean logShowWeek = true;     // маска номеров в журнале смен

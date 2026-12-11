@@ -87,6 +87,8 @@ final class Ui {
         android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
         dm.scaledDensity = dm.density * scale;
 
+        applyCutout(a, st.fullscreenEdges);
+
         UiModeManager um = (UiModeManager) a.getSystemService(Context.UI_MODE_SERVICE);
         car = um != null && um.getCurrentModeType() == Configuration.UI_MODE_TYPE_CAR;
         if (!car) car = a.getPackageManager().hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE);
@@ -387,6 +389,28 @@ final class Ui {
             root.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
             return insets;
         });
+    }
+
+    /**
+     * Вырез и скруглённые углы. false — окно целиком внутри прямоугольника (NEVER):
+     * ничего не обрежется, но по краям останутся поля. true — окно на весь экран (ALWAYS):
+     * от системных панелей и выреза отступает уже содержимое, см. fitSystemBars.
+     */
+    private static void applyCutout(Activity a, boolean full) {
+        try {
+            android.view.WindowManager.LayoutParams lp = a.getWindow().getAttributes();
+            if (Build.VERSION.SDK_INT >= 30) {
+                lp.layoutInDisplayCutoutMode = full
+                        ? android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                        : android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER;
+            } else if (Build.VERSION.SDK_INT >= 28) {
+                lp.layoutInDisplayCutoutMode =
+                        android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER;
+            }
+            a.getWindow().setAttributes(lp);
+        } catch (Exception e) {
+            Diag.info(a, "вырез: не удалось применить режим");
+        }
     }
 
     // ---------- контейнеры ----------
