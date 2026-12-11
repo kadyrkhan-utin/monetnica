@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Монетница</string>
+    <string name="app_name">Монетница таксиста</string>
     <string name="widget_action_hint">Кнопка быстрого действия Монетницы</string>
     <string name="widget_summary_hint">Последняя смена Монетницы</string>
 </resources>

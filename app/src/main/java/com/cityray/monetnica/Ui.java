@@ -82,6 +82,11 @@ final class Ui {
         Settings st = Store.get(a).settings;
         scale = st.uiScale <= 0 ? 1f : st.uiScale;
 
+        // Масштаб из настроек действует и на диалоги: у них свои размеры шрифта,
+        // которые иначе не подчиняются ползунку.
+        android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
+        dm.scaledDensity = dm.density * scale;
+
         UiModeManager um = (UiModeManager) a.getSystemService(Context.UI_MODE_SERVICE);
         car = um != null && um.getCurrentModeType() == Configuration.UI_MODE_TYPE_CAR;
         if (!car) car = a.getPackageManager().hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE);
@@ -212,6 +217,23 @@ final class Ui {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         tlp.leftMargin = dp(a, 8);
         bar.addView(t, tlp);
+
+        // Кнопка «i» — инструкция, одинаковая на всех вкладках.
+        if (!back) {
+            TextView info = new TextView(a);
+            info.setText("i");
+            info.setTextSize(TypedValue.COMPLEX_UNIT_SP, text(15, 22));
+            info.setTextColor(onAccent);
+            info.setGravity(Gravity.CENTER);
+            info.setTypeface(info.getTypeface(), android.graphics.Typeface.BOLD);
+            info.setBackground(rounded(accentColor, 0, 40, a));
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
+                    dp(a, car ? 44 : 32), dp(a, car ? 44 : 32));
+            ilp.rightMargin = dp(a, 8);
+            info.setOnClickListener(v -> a.startActivity(
+                    new android.content.Intent(a, HelpActivity.class)));
+            bar.addView(info, ilp);
+        }
 
         if (right != null) {
             TextView r = new TextView(a);

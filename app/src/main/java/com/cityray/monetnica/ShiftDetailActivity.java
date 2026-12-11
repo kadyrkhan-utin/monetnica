@@ -51,6 +51,10 @@ public class ShiftDetailActivity extends Activity {
         km.addView(Ui.row(this, "Одометр на начало", String.valueOf((long) shift.odoStart)));
         km.addView(Ui.row(this, "Одометр на конец", String.valueOf((long) shift.odoEnd)));
         km.addView(Ui.row(this, "Пробег", Fmt.km(r.distance)));
+        if (r.pausedDistance > 0) {
+            km.addView(Ui.row(this, "Вне заказов (паузы)", Fmt.km(r.pausedDistance)));
+            km.addView(Ui.row(this, "По заказам", Fmt.km(r.driveDistance)));
+        }
         long duration = shift.closed && shift.endedAt > shift.startedAt
                 ? shift.endedAt - shift.startedAt : 0;
         km.addView(Ui.row(this, "Продолжительность", duration > 0

@@ -671,6 +671,22 @@ final class Store {
         JSONArray pays = new JSONArray();
         for (Payment p : s.payments) pays.put(payToJson(p));
         o.put("payments", pays);
+
+        JSONArray paus = new JSONArray();
+        for (Pause pa : s.pauses) {
+            JSONObject po = new JSONObject();
+            try {
+                po.put("fromAt", pa.fromAt);
+                po.put("fromOdo", pa.fromOdo);
+                po.put("toAt", pa.toAt);
+                po.put("toOdo", pa.toOdo);
+            } catch (Exception ignored) {
+            }
+            paus.put(po);
+        }
+        o.put("pauses", paus);
+        o.put("paused", s.paused);
+        o.put("pauseOdo", s.pauseOdo);
         o.put("kaspi", s.kaspi);
         o.put("kaspiStart", s.kaspiStart);
         o.put("kaspiEnd", s.kaspiEnd);
@@ -737,6 +753,22 @@ final class Store {
         s.odoEnd = o.optDouble("odoEnd", 0);
         s.cashStart = cashFrom(o.optJSONObject("cashStart"));
         s.cashEnd = cashFrom(o.optJSONObject("cashEnd"));
+        JSONArray paus = o.optJSONArray("pauses");
+        if (paus != null) {
+            for (int i = 0; i < paus.length(); i++) {
+                JSONObject po = paus.optJSONObject(i);
+                if (po == null) continue;
+                Pause pa = new Pause();
+                pa.fromAt = po.optLong("fromAt", 0);
+                pa.fromOdo = po.optDouble("fromOdo", 0);
+                pa.toAt = po.optLong("toAt", 0);
+                pa.toOdo = po.optDouble("toOdo", 0);
+                s.pauses.add(pa);
+            }
+        }
+        s.paused = o.optBoolean("paused", false);
+        s.pauseOdo = o.optDouble("pauseOdo", 0);
+
         JSONArray pays = o.optJSONArray("payments");
         if (pays != null) {
             for (int i = 0; i < pays.length(); i++) {

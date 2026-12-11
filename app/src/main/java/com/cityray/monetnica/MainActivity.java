@@ -275,6 +275,57 @@ public class MainActivity extends Activity {
         box.addView(c);
     }
 
+    /** QR для оплаты и WhatsApp сообщества — по центру главной. */
+    private void quickActions() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 4));
+
+        Button qr = Ui.button(this, "QR", v -> startActivity(new Intent(this, QrActivity.class)));
+        row.addView(qr, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        android.widget.ImageView wa = new android.widget.ImageView(this);
+        wa.setImageResource(R.drawable.ic_whatsapp);
+        wa.setColorFilter(Ui.accentColor);
+        wa.setContentDescription("WhatsApp сообщества");
+        int side = Ui.dp(this, Ui.car ? 56 : 44);
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(side, side);
+        wlp.leftMargin = Ui.dp(this, 12);
+        wa.setLayoutParams(wlp);
+        wa.setOnClickListener(v -> openWhatsApp());
+
+        LinearLayout holder = new LinearLayout(this);
+        holder.setGravity(android.view.Gravity.CENTER);
+        holder.addView(wa);
+        row.addView(holder, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        box.addView(row);
+    }
+
+    private void openWhatsApp() {
+        String url = null;
+        for (Link l : store.settings.links) {
+            String u = (l.url == null ? "" : l.url).toLowerCase();
+            String ti = (l.title == null ? "" : l.title).toLowerCase();
+            if (u.contains("whatsapp") || u.contains("wa.me") || ti.contains("whatsapp")) {
+                url = l.url;
+                break;
+            }
+        }
+        if (url == null || url.isEmpty()) {
+            Ui.toast(this, "Ссылка WhatsApp не задана в настройках");
+            return;
+        }
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+        } catch (Exception e) {
+            Ui.toast(this, "Не удалось открыть ссылку");
+        }
+    }
+
     /** Скрытый режим: без сумм, только кнопка продолжить. */
     private void compactShiftCard() {
         Shift active = store.activeShift();

@@ -1,8 +1,8 @@
 {
-  "versionCode": 16,
-  "versionName": "0.15",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.15.apk",
-  "sha256": "4def2a02e08b2b0ef6ae4a6729121aadd724dda7ea7cfb8f1a03ddbfb7f942a7",
-  "notes": "Записи приходов по одной, журнал доходов со списком транзакций, баки бензин и дизель раздельно",
-  "sizeBytes": 163329
+  "versionCode": 17,
+  "versionName": "0.16",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.16.apk",
+  "sha256": "3ac6fe3cdee0f3dfe46a5a4ad500aba9a8633b6ddae468d60fb7960c86a83459",
+  "notes": "QR-код, инструкция, пауза смены, масштаб в диалогах, Монетница таксиста",
+  "sizeBytes": 168449
 }

@@ -110,6 +110,22 @@ public class ShiftActivity extends Activity {
         }
         box.addView(start);
 
+        LinearLayout pauseCard = Ui.card(this);
+        if (shift.paused) {
+            pauseCard.addView(Ui.h2(this, "Смена на паузе"));
+            pauseCard.addView(Ui.muted(this, "Сошли с линии на одометре "
+                    + Fmt.num1(shift.pauseOdo) + " км. Пробег вне заказов не попадёт в смену."));
+            Button resume = Ui.button(this, "Продолжить смену", v -> resumeDialog());
+            Ui.addButton(pauseCard, resume);
+        } else {
+            pauseCard.addView(Ui.h2(this, "Пауза"));
+            pauseCard.addView(Ui.muted(this, "Если сошли с линии — зафиксируйте одометр, "
+                    + "чтобы отделить личный пробег от рабочего."));
+            Button pause = Ui.button(this, "Сойти с линии", v -> pauseDialog());
+            Ui.addButton(pauseCard, pause);
+        }
+        box.addView(pauseCard);
+
         // Две группы: сначала приход, потом расход.
         double fuelSum = 0;
         for (FuelEntry fe : store.fuelForShift(shift.id)) fuelSum += fe.amount;
@@ -420,6 +436,51 @@ public class ShiftActivity extends Activity {
             }
         }
         box.addView(c);
+    }
+
+    // ---------- пауза ----------
+
+    private void pauseDialog() {
+        final android.widget.EditText odo = Ui.number(this, "одометр, км");
+        odo.setText(Fmt.num1(shift.odoStart));
+        Ui.dialog(this).setTitle("Сойти с линии").setView(odo)
+                .setNegativeButton("Отмена", null)
+                .setPositiveButton("Сойти с линии", (d, w) -> {
+                    double v = Fmt.parse(odo.getText().toString());
+                    if (v <= 0) {
+                        Ui.toast(this, "Введите одометр");
+                        return;
+                    }
+                    Pause p = new Pause();
+                    p.fromAt = System.currentTimeMillis();
+                    p.fromOdo = v;
+                    shift.pauses.add(p);
+                    shift.paused = true;
+                    shift.pauseOdo = v;
+                    touch();
+                }).show();
+    }
+
+    private void resumeDialog() {
+        final android.widget.EditText odo = Ui.number(this, "одометр, км");
+        odo.setText(Fmt.num1(shift.pauseOdo));
+        Ui.dialog(this).setTitle("Продолжить смену").setView(odo)
+                .setNegativeButton("Отмена", null)
+                .setPositiveButton("Продолжить", (d, w) -> {
+                    double v = Fmt.parse(odo.getText().toString());
+                    if (v < shift.pauseOdo) {
+                        Ui.toast(this, "Одометр не может уменьшиться");
+                        return;
+                    }
+                    if (!shift.pauses.isEmpty()) {
+                        Pause p = shift.pauses.get(shift.pauses.size() - 1);
+                        p.toAt = System.currentTimeMillis();
+                        p.toOdo = v;
+                    }
+                    shift.paused = false;
+                    shift.pauseOdo = 0;
+                    touch();
+                }).show();
     }
 
     // ---------- действия ----------

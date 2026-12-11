@@ -303,6 +303,11 @@ class Shift {
     /** Все приходы за смену: каждая запись отдельно, чтобы её можно было проверить и поправить. */
     ArrayList<Payment> payments = new ArrayList<>();
 
+    /** Остановки смены: «сойти с линии» и вернуться, чтобы отделить личный пробег. */
+    ArrayList<Pause> pauses = new ArrayList<>();
+    boolean paused;
+    double pauseOdo;
+
     /** Старые файлы хранили только итоги; оставлено для чтения и переноса. */
     LinkedHashMap<String, Double> cardIncome = new LinkedHashMap<>();
     LinkedHashMap<String, LinkedHashMap<Integer, Integer>> cashIncome = new LinkedHashMap<>();
@@ -499,4 +504,15 @@ class Payment {
     String currency = "KZT";
     double amount = 0;
     LinkedHashMap<Integer, Integer> denoms = new LinkedHashMap<>();
+}
+/** Остановка смены: на каком одометре сошли с линии и на каком вернулись. */
+class Pause {
+    long fromAt = System.currentTimeMillis();
+    double fromOdo;
+    long toAt;
+    double toOdo;
+
+    double distance() {
+        return toOdo > fromOdo ? toOdo - fromOdo : 0;
+    }
 }

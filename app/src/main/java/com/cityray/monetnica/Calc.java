@@ -199,6 +199,9 @@ final class Calc {
         java.util.LinkedHashMap<String, double[]> cashByCurrency = new java.util.LinkedHashMap<>();
         /** Оприходовано за смену: наличными в тенге и по каждой карте. */
         double cashIncomeKzt;
+        /** Пробег вне заказов (паузы) и рабочий пробег. */
+        double pausedDistance;
+        double driveDistance;
         /** Доход по записям приходов: наличные, карты, Kaspi, вывод с баланса. */
         double incomeCash;
         double incomeCards;
@@ -275,6 +278,8 @@ final class Calc {
         r.profit = r.revenue - r.expensesTotal;
 
         r.distance = Math.max(0, s.odoEnd - s.odoStart);
+        for (Pause p : s.pauses) r.pausedDistance += p.distance();
+        r.driveDistance = Math.max(0, r.distance - r.pausedDistance);
         r.byCat = expensesByCategory(s);
         r.variableExpenses = expensesVariable(s);
         r.normPerKm = normCostPerKm(st);
