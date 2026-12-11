@@ -2,7 +2,7 @@
   "versionCode": 22,
   "versionName": "0.21",
   "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.21.apk",
-  "sha256": "45270579eda4c5f1f875b1b4e9a14508e61f8eac9989e606ffc0198ec73817f4",
-  "notes": "Правка прихода наличных в форме с номиналами",
-  "sizeBytes": 179793
+  "sha256": "ec6755edb627a293a53a40758356527380d44ab6157adda24202bd4d01796aa1",
+  "notes": "Дизайн-токены Material 3 и правила для автомобильных экранов",
+  "sizeBytes": 180053
 }

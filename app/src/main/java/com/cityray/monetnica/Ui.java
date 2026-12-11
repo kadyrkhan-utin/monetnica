@@ -91,10 +91,20 @@ final class Ui {
         car = um != null && um.getCurrentModeType() == Configuration.UI_MODE_TYPE_CAR;
         if (!car) car = a.getPackageManager().hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE);
 
-        if ("portrait".equals(st.orientation)) {
+        // Ориентацию меняем только если экран это умеет: на автомобильном дисплее
+        // она фиксированная, и жёсткий запрос даёт полосы и мигание (правило DO-1).
+        boolean canPortrait = a.getPackageManager().hasSystemFeature(
+                PackageManager.FEATURE_SCREEN_PORTRAIT);
+        boolean canLandscape = a.getPackageManager().hasSystemFeature(
+                PackageManager.FEATURE_SCREEN_LANDSCAPE);
+
+        if ("portrait".equals(st.orientation) && (canPortrait || !canLandscape)) {
             a.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
-        } else if ("landscape".equals(st.orientation)) {
+        } else if ("landscape".equals(st.orientation) && (canLandscape || !canPortrait)) {
             a.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+        } else if ("portrait".equals(st.orientation) || "landscape".equals(st.orientation)) {
+            // Экран это не умеет — оставляем как есть, без принудительного поворота.
+            a.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         } else {
             a.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         }
