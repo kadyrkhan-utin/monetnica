@@ -81,6 +81,42 @@ public class QrSettingsActivity extends Activity {
         c.addView(phone);
         c.addView(Ui.muted(this, "Можно вводить без маски: 87051234567 или 77051234567."));
 
+        c.addView(Ui.muted(this, "Подпись рядом с номером"));
+        final EditText caption = Ui.text(this, "например kaspi.kz");
+        caption.setText(st.qrCaption);
+        caption.setSelection(caption.getText().length());
+        caption.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            public void afterTextChanged(Editable s) {
+                st.qrCaption = s.toString();
+                store.save();
+            }
+        });
+        c.addView(caption);
+        c.addView(Ui.muted(this, "Например «kaspi.kz», чтобы было понятно, что номер для оплаты."));
+
+        final RadioGroup capPos = new RadioGroup(this);
+        String[] capNames = {"Подпись под номером", "Подпись над номером"};
+        for (int i = 0; i < capNames.length; i++) {
+            RadioButton rb = new RadioButton(this);
+            rb.setId(7300 + i);
+            rb.setText(capNames[i]);
+            rb.setTextColor(Ui.textColor);
+            rb.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 16);
+            capPos.addView(rb);
+        }
+        capPos.check(st.qrCaptionTop ? 7301 : 7300);
+        capPos.setOnCheckedChangeListener((g, id) -> {
+            st.qrCaptionTop = id == 7301;
+            store.save();
+        });
+        c.addView(capPos);
+
         c.addView(Ui.muted(this, "Где номер"));
         final RadioGroup pos = new RadioGroup(this);
         String[] posNames = {"Номер снизу от QR", "Номер сверху от QR"};

@@ -1,8 +1,8 @@
 {
-  "versionCode": 27,
-  "versionName": "0.26",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.26.apk",
-  "sha256": "3cc51e6cf5121654823b5875b11ae58dda283080d4edb6af208a922b85ba2e1d",
-  "notes": "Отдельный экран оплаты и отдельные настройки QR, маска номера без скачков",
-  "sizeBytes": 183693
+  "versionCode": 28,
+  "versionName": "0.27",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.27.apk",
+  "sha256": "a15f6f4a4fa73efde57b11d7b2a9390aa9212dff6ef3a1ca3e3056b0bf63b4d2",
+  "notes": "Номер на всю ширину и подпись под номером: kaspi.kz",
+  "sizeBytes": 185133
 }

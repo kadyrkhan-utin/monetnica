@@ -61,7 +61,7 @@ public class QrActivity extends Activity {
         if (wantPhone && bmp == null) {
             LinearLayout holder = new LinearLayout(this);
             holder.setGravity(Gravity.CENTER);
-            holder.addView(phoneView(), new LinearLayout.LayoutParams(
+            holder.addView(numberBlock(), new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             box.addView(holder, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, (int) (screenH * 0.6)));
@@ -69,7 +69,7 @@ public class QrActivity extends Activity {
         }
 
         if (wantPhone && st.qrPhoneTop) {
-            box.addView(phoneView());
+            box.addView(numberBlock());
         }
 
         if (bmp != null) {
@@ -86,22 +86,49 @@ public class QrActivity extends Activity {
         }
 
         if (wantPhone && !st.qrPhoneTop) {
-            box.addView(phoneView());
+            box.addView(numberBlock());
         }
     }
 
-    private TextView phoneView() {
-        TextView t = new TextView(this);
+    /** Номер с подписью: подпись ставится над или под номером по настройке. */
+    private LinearLayout numberBlock() {
+        Settings st = store.settings;
+        String caption = st.qrCaption == null ? "" : st.qrCaption.trim();
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER);
+        col.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        if (!caption.isEmpty() && st.qrCaptionTop) col.addView(captionView(caption));
+        col.addView(phoneView());
+        if (!caption.isEmpty() && !st.qrCaptionTop) col.addView(captionView(caption));
+        return col;
+    }
+
+    private FitText phoneView() {
+        FitText t = new FitText(this);
         t.setText(QrSettingsActivity.prettyPhone(store.settings.qrPhone));
-        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 56 : 38);
         t.setGravity(Gravity.CENTER);
-        t.setSingleLine(true);
         t.setTextColor(Ui.textColor);
         t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD);
-        t.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 12));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        t.setLayoutParams(lp);
+        t.setPadding(Ui.dp(this, 4), Ui.dp(this, 10), Ui.dp(this, 4), Ui.dp(this, 10));
+        t.setMaxTextSize(Ui.dp(this, Ui.car ? 150 : 96));
+        t.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return t;
+    }
+
+    private TextView captionView(String text) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 32 : 22);
+        t.setGravity(Gravity.CENTER);
+        t.setTextColor(Ui.accentColor);
+        t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD);
+        t.setSingleLine(true);
+        t.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 4));
         return t;
     }
 
