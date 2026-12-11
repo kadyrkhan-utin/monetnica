@@ -1,8 +1,8 @@
 {
-  "versionCode": 26,
-  "versionName": "0.25",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.25.apk",
-  "sha256": "c8d67215df55ce3ea7d1feabca082d08e702acf7ef25c03cb72e3bd0d60b92dd",
-  "notes": "QR-код и номер телефона: выбор, что показывать, и положение номера",
-  "sizeBytes": 183065
+  "versionCode": 27,
+  "versionName": "0.26",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.26.apk",
+  "sha256": "3cc51e6cf5121654823b5875b11ae58dda283080d4edb6af208a922b85ba2e1d",
+  "notes": "Отдельный экран оплаты и отдельные настройки QR, маска номера без скачков",
+  "sizeBytes": 183693
 }
