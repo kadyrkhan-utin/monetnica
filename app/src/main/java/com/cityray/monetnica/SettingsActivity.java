@@ -41,6 +41,7 @@ public class SettingsActivity extends Activity {
         tiles.add(tile("Валюты кассы", "тенге, рубли, сомы", SettingsMoneyActivity.class, "currency"));
         tiles.add(tile("Статьи расходов", "мойка, аренда, штраф", SettingsExpensesActivity.class, "expenses"));
         tiles.add(tile("Номиналы", "купюры и монеты", SettingsExpensesActivity.class, "denoms"));
+        tiles.add(tile("Главная страница", "что видно на главной", SettingsLookActivity.class, "main"));
         tiles.add(tile("Оформление", "тема, масштаб, меню", SettingsLookActivity.class, null));
         tiles.add(tile("Данные", "выгрузить, загрузить", SettingsDataActivity.class, null));
         tiles.add(tile("Соцсети", "ссылки сообщества", SettingsAboutActivity.class, "social"));

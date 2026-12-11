@@ -352,6 +352,7 @@ final class Store {
         o.put("uiScale", s.uiScale);
         o.put("orientation", s.orientation);
         o.put("showTabLabels", s.showTabLabels);
+        o.put("showMainShift", s.showMainShift);
         o.put("colorScheme", s.colorScheme);
         o.put("logShowWeek", s.logShowWeek);
         o.put("logShowMonth", s.logShowMonth);
@@ -478,6 +479,7 @@ final class Store {
         s.uiScale = (float) o.optDouble("uiScale", 1);
         s.orientation = o.optString("orientation", "auto");
         s.showTabLabels = o.optBoolean("showTabLabels", true);
+        s.showMainShift = o.optBoolean("showMainShift", true);
         s.colorScheme = o.optInt("colorScheme", 0);
         s.logShowWeek = o.optBoolean("logShowWeek", true);
         s.logShowMonth = o.optBoolean("logShowMonth", true);

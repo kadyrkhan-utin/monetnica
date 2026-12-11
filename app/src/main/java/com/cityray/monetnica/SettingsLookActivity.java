@@ -27,6 +27,12 @@ public class SettingsLookActivity extends Activity {
     }
 
     private void render() {
+        String section = getIntent().getStringExtra("section");
+        if ("main".equals(section)) {
+            box = Ui.screen(this, "Главная страница", -1);
+            mainCard();
+            return;
+        }
         box = Ui.screen(this, "Оформление", -1);
         themeCard();
         scaleCard();
@@ -34,6 +40,24 @@ public class SettingsLookActivity extends Activity {
         menuCard();
         colorsCard();
         displayCard();
+    }
+
+    private void mainCard() {
+        LinearLayout c = Ui.card(this);
+        c.addView(Ui.h2(this, "Блок «Смена идёт»"));
+        c.addView(Ui.muted(this, "Это суммы и остатки смены. Если экран видят пассажиры, "
+                + "блок можно скрыть: останется только кнопка «Продолжить смену»."));
+        final CheckBox show = new CheckBox(this);
+        show.setText("Показывать блок «Смена идёт»");
+        show.setTextColor(Ui.textColor);
+        show.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 16);
+        show.setChecked(store.settings.showMainShift);
+        show.setOnCheckedChangeListener((b, v) -> {
+            store.settings.showMainShift = v;
+            store.save();
+        });
+        c.addView(show);
+        box.addView(c);
     }
 
     private void themeCard() {

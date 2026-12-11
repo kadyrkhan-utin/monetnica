@@ -106,14 +106,17 @@ public class ExpenseJournalActivity extends Activity {
 
     private void editDialog(final Row r) {
         final Expense e = r.expense;
+
         LinearLayout v = new LinearLayout(this);
         v.setOrientation(LinearLayout.VERTICAL);
         v.setPadding(Ui.dp(this, 20), Ui.dp(this, 8), Ui.dp(this, 20), 0);
 
-        v.addView(Ui.muted(this, "Название"));
-        final EditText name = Ui.text(this, "напиток, мойка, штраф");
-        name.setText(e.name);
-        v.addView(name);
+        // Название выбирается из справочника статей, руками не набирается.
+        final String[] chosenName = {e.name};
+        final Button nameBtn = Ui.ghost(this, "Статья: " + e.name, null);
+        nameBtn.setOnClickListener(x -> pickItem(chosenName, nameBtn));
+        v.addView(Ui.muted(this, "Статья расхода"));
+        v.addView(nameBtn);
 
         v.addView(Ui.muted(this, "Сумма, ₸"));
         final EditText amount = Ui.number(this, "0");
@@ -135,25 +138,8 @@ public class ExpenseJournalActivity extends Activity {
         v.addView(rg);
 
         v.addView(Ui.muted(this, "Откуда деньги"));
-        final RadioGroup src = new RadioGroup(this);
-        final java.util.List<Card> cards = store.settings.enabledCards();
-        RadioButton cash = new RadioButton(this);
-        cash.setId(9100);
-        cash.setText("Наличные");
-        cash.setTextColor(Ui.textColor);
-        cash.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 16);
-        src.addView(cash);
-        if (C.CASH.equals(e.source)) src.check(9100);
-        for (int i = 0; i < cards.size(); i++) {
-            RadioButton rb = new RadioButton(this);
-            rb.setId(9200 + i);
-            rb.setText("Карта " + cards.get(i).name);
-            rb.setTextColor(Ui.textColor);
-            rb.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 16);
-            src.addView(rb);
-            if (C.CARD.equals(e.source)) src.check(9200 + i);
-        }
-        v.addView(src);
+        final RadioGroup payGroup = PayPicker.group(this, store, e.source, e.cardId);
+        v.addView(payGroup);
 
         Ui.dialog(this).setTitle("Правка расхода").setView(v)
                 .setNegativeButton("Отмена", null)
@@ -163,20 +149,44 @@ public class ExpenseJournalActivity extends Activity {
                         Ui.toast(this, "Сумма должна быть больше нуля");
                         return;
                     }
-                    String n = name.getText().toString().trim();
-                    e.name = n.isEmpty() ? "Расход" : n;
+                    e.name = chosenName[0];
                     e.amount = sum;
                     e.category = C.CATEGORIES[rg.getCheckedRadioButtonId() - 9000];
-                    int checked = src.getCheckedRadioButtonId();
-                    if (checked >= 9200) {
-                        e.source = C.CARD;
-                        e.cardId = cards.get(checked - 9200).id;
-                    } else {
-                        e.source = C.CASH;
-                    }
+                    String[] src = PayPicker.read(payGroup, store);
+                    e.source = src[0];
+                    e.cardId = src[1];
                     r.shift.updatedAt = System.currentTimeMillis();
                     store.save();
                     render();
                 }).show();
+    }
+
+    /** Список статей из настроек; «Своя» заводит новую статью. */
+    private void pickItem(final String[] chosen, final Button nameBtn) {
+        final java.util.List<ExpenseItem> items = store.settings.items;
+        String[] names = new String[items.size() + 1];
+        for (int i = 0; i < items.size(); i++) names[i] = items.get(i).name;
+        names[items.size()] = "Своя статья…";
+
+        Ui.dialog(this).setTitle("Статья расхода").setItems(names, (d, which) -> {
+            if (which == items.size()) {
+                final EditText e = Ui.text(this, "название статьи");
+                Ui.dialog(this).setTitle("Своя статья").setView(e)
+                        .setNegativeButton("Отмена", null)
+                        .setPositiveButton("Ок", (dd, ww) -> {
+                            String n = e.getText().toString().trim();
+                            if (n.isEmpty()) return;
+                            ExpenseItem it = new ExpenseItem();
+                            it.name = n;
+                            store.settings.items.add(it);
+                            store.save();
+                            chosen[0] = n;
+                            nameBtn.setText("Статья: " + n);
+                        }).show();
+            } else {
+                chosen[0] = items.get(which).name;
+                nameBtn.setText("Статья: " + chosen[0]);
+            }
+        }).show();
     }
 }

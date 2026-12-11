@@ -7,6 +7,10 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -121,6 +125,8 @@ public class FuelActivity extends Activity {
                     + (f.full ? " · до полного" : "") + " · " + sourceName(f);
             row.addView(Ui.muted(this, sub));
 
+            row.addView(Ui.link(this, "Редактировать", v -> editFuel(f)));
+
             row.addView(Ui.link(this, "Удалить заправку", v -> Ui.confirm(this, "Удалить заправку?",
                     head + "\n" + sub + "\n\nЗапись уйдёт из расходов смены.",
                     "Удалить", () -> deleteFuel(f))));
@@ -152,6 +158,119 @@ public class FuelActivity extends Activity {
         return "наличные";
     }
 
+    /** Правка заправки: объём, цена, одометр, «до полного» и источник (включая баланс Яндекса). */
+    private void editFuel(final FuelEntry f) {
+        final StringBuilder sources = new StringBuilder();
+
+        LinearLayout v = new LinearLayout(this);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.setPadding(Ui.dp(this, 20), Ui.dp(this, 8), Ui.dp(this, 20), 0);
+
+        v.addView(Ui.muted(this, "Количество, " + unitOf(f)));
+        final EditText liters = Ui.number(this, "0");
+        liters.setText(Fmt.num2(f.liters).replace(",00", ""));
+        v.addView(liters);
+
+        v.addView(Ui.muted(this, "Цена за единицу, ₸"));
+        final EditText price = Ui.number(this, "0");
+        price.setText(Fmt.num2(f.price).replace(",00", ""));
+        v.addView(price);
+
+        v.addView(Ui.muted(this, "Одометр, км"));
+        final EditText odo = Ui.number(this, "0");
+        odo.setText(Fmt.num1(f.odometer));
+        v.addView(odo);
+
+        final CheckBox full = new CheckBox(this);
+        full.setText("Залил до полного бака");
+        full.setTextColor(Ui.textColor);
+        full.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 16);
+        full.setChecked(f.full);
+        v.addView(full);
+
+        v.addView(Ui.muted(this, "Чем платили"));
+        final RadioGroup rg = new RadioGroup(this);
+        sources.append("cash,card,agg");
+
+        RadioButton cash = new RadioButton(this);
+        cash.setId(101);
+        cash.setText("Наличные");
+        cash.setTextColor(Ui.textColor);
+        cash.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 16);
+        rg.addView(cash);
+        if (C.CASH.equals(f.source)) rg.check(101);
+
+        final java.util.List<Card> cards = store.settings.enabledCards();
+        for (int i = 0; i < cards.size(); i++) {
+            RadioButton rb = new RadioButton(this);
+            rb.setId(201 + i);
+            rb.setText("Карта " + cards.get(i).name);
+            rb.setTextColor(Ui.textColor);
+            rb.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 16);
+            rg.addView(rb);
+            if (C.CARD.equals(f.source) && cards.get(i).id.equals(f.cardId)) rg.check(201 + i);
+        }
+
+        RadioButton agg = new RadioButton(this);
+        agg.setId(301);
+        agg.setText("Баланс " + store.settings.aggName);
+        agg.setTextColor(Ui.textColor);
+        agg.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 16);
+        rg.addView(agg);
+        if (C.AGG_BALANCE.equals(f.source)) rg.check(301);
+
+        if (rg.getCheckedRadioButtonId() == -1) rg.check(101);
+        v.addView(rg);
+
+        Ui.dialog(this).setTitle("Правка заправки").setView(v)
+                .setNegativeButton("Отмена", null)
+                .setPositiveButton("Сохранить", (d, w) -> {
+                    double l = Fmt.parse(liters.getText().toString());
+                    double p = Fmt.parse(price.getText().toString());
+                    if (l <= 0 || p <= 0) {
+                        Ui.toast(this, "Нужны объём и цена");
+                        return;
+                    }
+                    int checked = rg.getCheckedRadioButtonId();
+                    if (checked == 301) {
+                        f.source = C.AGG_BALANCE;
+                        f.cardId = "";
+                    } else if (checked >= 201) {
+                        int idx = checked - 201;
+                        f.source = C.CARD;
+                        f.cardId = idx < cards.size() ? cards.get(idx).id : "";
+                    } else {
+                        f.source = C.CASH;
+                        f.cardId = "";
+                    }
+                    f.liters = l;
+                    f.price = p;
+                    f.amount = l * p;
+                    double o = Fmt.parse(odo.getText().toString());
+                    if (o > 0) f.odometer = o;
+                    f.full = full.isChecked();
+                    f.updatedAt = System.currentTimeMillis();
+
+                    // Синхронно правим расход смены, иначе суммы разойдутся.
+                    Shift s = store.findShift(f.shiftId);
+                    if (s != null) {
+                        for (Expense e : s.expenses) {
+                            if (e.system && f.id.equals(e.itemId)) {
+                                e.amount = f.amount;
+                                e.source = f.source;
+                            }
+                        }
+                        s.updatedAt = System.currentTimeMillis();
+                    }
+                    store.save();
+                    render();
+                }).show();
+    }
+
+    private String unitOf(FuelEntry f) {
+        FuelType t = store.settings.fuelById(f.fuelTypeId);
+        return t == null ? "л" : t.unit;
+    }
     private void deleteFuel(FuelEntry f) {
         store.fuel.remove(f);
         Shift s = store.findShift(f.shiftId);

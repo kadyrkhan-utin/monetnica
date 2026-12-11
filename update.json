@@ -1,8 +1,8 @@
 {
-  "versionCode": 13,
-  "versionName": "0.12",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.12.apk",
-  "sha256": "a1388d517f6f1373318b1e9efe63694512d3bc90812aa07cf98dbe9c18e2abb1",
-  "notes": "Журналы: правка записей, календарный фильтр, страницы и подробная карточка смены",
-  "sizeBytes": 149225
+  "versionCode": 14,
+  "versionName": "0.13",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.13.apk",
+  "sha256": "3aa0926ab2cf8d2ddb289f3068f3219b88aa0cf101ff2381f436de010a1a4f5e",
+  "notes": "Статистика с графиками, главная делится на доход и расход, правка расходов и заправок, статья из справочника",
+  "sizeBytes": 155405
 }

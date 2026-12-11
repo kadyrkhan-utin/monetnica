@@ -275,6 +275,26 @@ public class MainActivity extends Activity {
         box.addView(c);
     }
 
+    /** Скрытый режим: без сумм, только кнопка продолжить. */
+    private void compactShiftCard() {
+        Shift active = store.activeShift();
+        LinearLayout c = Ui.card(this);
+        if (active == null) {
+            c.addView(Ui.h2(this, "Смена не начата"));
+            Button start = Ui.button(this, "Начать смену",
+                    v -> startActivity(new Intent(this, ShiftStartActivity.class)));
+            Ui.addButton(c, start);
+        } else {
+            c.addView(Ui.h2(this, "Смена идёт"));
+            Button cont = Ui.button(this, "Продолжить смену", v -> {
+                startActivity(new Intent(this, ShiftActivity.class)
+                        .putExtra("shiftId", active.id));
+            });
+            Ui.addButton(c, cont);
+        }
+        box.addView(c);
+    }
+
     // ---------- итоги за период ----------
 
     private void totalsCard() {

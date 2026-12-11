@@ -110,10 +110,11 @@ public class ShiftActivity extends Activity {
         }
         box.addView(start);
 
-        // Плитки: наличные, каждая карта отдельно, расходы, заправка.
+        // Две группы: сначала приход, потом расход.
         double fuelSum = 0;
         for (FuelEntry fe : store.fuelForShift(shift.id)) fuelSum += fe.amount;
 
+        box.addView(Ui.h2(this, "Доход"));
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         double cashIn = 0;
@@ -145,6 +146,10 @@ public class ShiftActivity extends Activity {
             row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
         }
+        box.addView(row);
+        box.addView(Ui.h2(this, "Расход"));
+        row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
         addTile(row, "Расходы", Fmt.money(Calc.expensesSum(shift)), this::addExpenseDialog);
         addTile(row, "Заправка", Fmt.money(fuelSum), this::addFuelDialog);
         box.addView(row);
@@ -460,11 +465,9 @@ public class ShiftActivity extends Activity {
         final EditText amount = Ui.number(this, "0");
         if (it.defaultAmount > 0) amount.setText(Fmt.num2(it.defaultAmount).replace(",00", ""));
         v.addView(amount);
-        final CheckBox card = new CheckBox(this);
-        card.setText("Оплачено картой (не из наличных)");
-        card.setTextColor(Ui.textColor);
-        card.setChecked(C.CARD.equals(it.source));
-        v.addView(card);
+        v.addView(Ui.muted(this, "Откуда деньги"));
+        final RadioGroup payGroup = PayPicker.group(this, store, it.source, "");
+        v.addView(payGroup);
 
         Ui.dialog(this).setTitle(it.name).setView(v)
                 .setNegativeButton("Отмена", null)
@@ -474,7 +477,10 @@ public class ShiftActivity extends Activity {
                         Ui.toast(this, "Сумма не введена");
                         return;
                     }
-                    shift.expenses.add(expense(it, sum, card.isChecked() ? C.CARD : C.CASH));
+                    String[] src = PayPicker.read(payGroup, store);
+                    Expense exp = expense(it, sum, src[0]);
+                    exp.cardId = src[1];
+                    shift.expenses.add(exp);
                     touch();
                 }).show();
     }
@@ -503,10 +509,9 @@ public class ShiftActivity extends Activity {
         rg.check(2000);
         v.addView(rg);
 
-        final CheckBox card = new CheckBox(this);
-        card.setText("Оплачено картой");
-        card.setTextColor(Ui.textColor);
-        v.addView(card);
+        v.addView(Ui.muted(this, "Откуда деньги"));
+        final RadioGroup payGroupCustom = PayPicker.group(this, store, C.CASH, "");
+        v.addView(payGroupCustom);
 
         Ui.dialog(this).setTitle("Свой расход").setView(v)
                 .setNegativeButton("Отмена", null)
@@ -522,7 +527,9 @@ public class ShiftActivity extends Activity {
                     e.name = n;
                     e.amount = sum;
                     e.category = C.CATEGORIES[rg.getCheckedRadioButtonId() - 2000];
-                    e.source = card.isChecked() ? C.CARD : C.CASH;
+                    String[] src2 = PayPicker.read(payGroupCustom, store);
+                    e.source = src2[0];
+                    e.cardId = src2[1];
 
                     // Свой расход сразу становится статьёй, иначе он не находится
                     // в списке при следующем добавлении и заводится второй раз.

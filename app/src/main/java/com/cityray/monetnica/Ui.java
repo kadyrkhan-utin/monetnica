@@ -33,8 +33,9 @@ final class Ui {
 
     static final int TAB_HOME = 0;
     static final int TAB_SHIFT = 1;
-    static final int TAB_FUEL = 2;
-    static final int TAB_SETTINGS = 3;
+    static final int TAB_STATS = 2;
+    static final int TAB_FUEL = 3;
+    static final int TAB_SETTINGS = 4;
 
     static int bg, cardBg, textColor, mutedColor, accentColor, onAccent, dangerColor, strokeColor, fieldBg;
     static boolean dark;
@@ -238,9 +239,10 @@ final class Ui {
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setBackgroundColor(cardBg);
 
-        String[] names = {"Главная", "Смена", "Журналы", "Настройки"};
+        String[] names = {"Главная", "Смена", "Статистика", "Журналы", "Настройки"};
         int[] icons = {R.drawable.ic_tab_home, R.drawable.ic_tab_shift,
-                R.drawable.ic_tab_journals, R.drawable.ic_tab_settings};
+                R.drawable.ic_tab_stats, R.drawable.ic_tab_journals,
+                R.drawable.ic_tab_settings};
         for (int i = 0; i < names.length; i++) {
             final int idx = i;
             LinearLayout col = new LinearLayout(a);
@@ -299,6 +301,11 @@ final class Ui {
         if (tab == TAB_HOME) {
             if (a instanceof MainActivity) return;
             start(a, new Intent(a, MainActivity.class));
+            return;
+        }
+        if (tab == TAB_STATS) {
+            if (a instanceof StatisticsActivity) return;
+            start(a, new Intent(a, StatisticsActivity.class));
             return;
         }
         if (tab == TAB_FUEL) {
