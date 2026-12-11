@@ -1,8 +1,8 @@
 {
-  "versionCode": 19,
-  "versionName": "0.18",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.18.apk",
-  "sha256": "58d6b963d6e74d37c258d3695348d589148015a02516b7514daf84f0925b541d",
-  "notes": "QR загружается с уменьшением и разбором форматов, журнал ошибок с событиями и данными устройства",
-  "sizeBytes": 175577
+  "versionCode": 20,
+  "versionName": "0.19",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.19.apk",
+  "sha256": "c982ee811e0a24d4fdb68246765aaaea9c3f35bee9933ac93273c7a45c285516",
+  "notes": "Кнопка QR на главной, скрытие кнопок главной в настройках",
+  "sizeBytes": 176005
 }

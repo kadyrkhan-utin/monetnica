@@ -353,6 +353,8 @@ final class Store {
         o.put("orientation", s.orientation);
         o.put("showTabLabels", s.showTabLabels);
         o.put("showMainShift", s.showMainShift);
+        o.put("showMainQr", s.showMainQr);
+        o.put("showMainWhatsapp", s.showMainWhatsapp);
         o.put("colorScheme", s.colorScheme);
         o.put("logShowWeek", s.logShowWeek);
         o.put("logShowMonth", s.logShowMonth);
@@ -481,6 +483,8 @@ final class Store {
         s.orientation = o.optString("orientation", "auto");
         s.showTabLabels = o.optBoolean("showTabLabels", true);
         s.showMainShift = o.optBoolean("showMainShift", true);
+        s.showMainQr = o.optBoolean("showMainQr", true);
+        s.showMainWhatsapp = o.optBoolean("showMainWhatsapp", true);
         s.colorScheme = o.optInt("colorScheme", 0);
         s.logShowWeek = o.optBoolean("logShowWeek", true);
         s.logShowMonth = o.optBoolean("logShowMonth", true);

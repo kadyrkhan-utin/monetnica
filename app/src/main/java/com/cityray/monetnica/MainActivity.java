@@ -71,7 +71,9 @@ public class MainActivity extends Activity {
         box = Ui.screen(this, "Монетница", Ui.TAB_HOME, "v" + Updater.currentName(this));
         updateCard();
         header();
-        activeShiftCard();
+        quickActions();
+        if (store.settings.showMainShift) activeShiftCard();
+        else compactShiftCard();
         totalsCard();
         if (!checkStarted) {
             checkStarted = true;
@@ -275,32 +277,41 @@ public class MainActivity extends Activity {
         box.addView(c);
     }
 
-    /** QR для оплаты и WhatsApp сообщества — по центру главной. */
+    /** QR для оплаты и WhatsApp сообщества — по центру главной. Можно скрыть в настройках. */
     private void quickActions() {
+        boolean showQr = store.settings.showMainQr;
+        boolean showWa = store.settings.showMainWhatsapp;
+        if (!showQr && !showWa) return;
+
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(android.view.Gravity.CENTER_VERTICAL);
         row.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 4));
 
-        Button qr = Ui.button(this, "QR", v -> startActivity(new Intent(this, QrActivity.class)));
-        row.addView(qr, new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        if (showQr) {
+            Button qr = Ui.button(this, "QR", v -> startActivity(new Intent(this, QrActivity.class)));
+            LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            row.addView(qr, qlp);
+        }
 
-        android.widget.ImageView wa = new android.widget.ImageView(this);
-        wa.setImageResource(R.drawable.ic_whatsapp);
-        wa.setColorFilter(Ui.accentColor);
-        wa.setContentDescription("WhatsApp сообщества");
-        int side = Ui.dp(this, Ui.car ? 56 : 44);
-        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(side, side);
-        wlp.leftMargin = Ui.dp(this, 12);
-        wa.setLayoutParams(wlp);
-        wa.setOnClickListener(v -> openWhatsApp());
+        if (showWa) {
+            android.widget.ImageView wa = new android.widget.ImageView(this);
+            wa.setImageResource(R.drawable.ic_whatsapp);
+            wa.setColorFilter(Ui.accentColor);
+            wa.setContentDescription("WhatsApp сообщества");
+            int side = Ui.dp(this, Ui.car ? 56 : 44);
+            LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(side, side);
+            wlp.leftMargin = Ui.dp(this, 12);
+            wa.setLayoutParams(wlp);
+            wa.setOnClickListener(v -> openWhatsApp());
 
-        LinearLayout holder = new LinearLayout(this);
-        holder.setGravity(android.view.Gravity.CENTER);
-        holder.addView(wa);
-        row.addView(holder, new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            LinearLayout holder = new LinearLayout(this);
+            holder.setGravity(android.view.Gravity.CENTER);
+            holder.addView(wa);
+            row.addView(holder, new LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        }
 
         box.addView(row);
     }

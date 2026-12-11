@@ -58,6 +58,33 @@ public class SettingsLookActivity extends Activity {
         });
         c.addView(show);
         box.addView(c);
+
+        LinearLayout qr = Ui.card(this);
+        qr.addView(Ui.h2(this, "Кнопки на главной"));
+        qr.addView(Ui.muted(this, "Скройте то, чем не пользуетесь: главная станет короче."));
+
+        final CheckBox showQr = new CheckBox(this);
+        showQr.setText("Показывать кнопку QR");
+        showQr.setTextColor(Ui.textColor);
+        showQr.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 16);
+        showQr.setChecked(store.settings.showMainQr);
+        showQr.setOnCheckedChangeListener((b, v) -> {
+            store.settings.showMainQr = v;
+            store.save();
+        });
+        qr.addView(showQr);
+
+        final CheckBox showWa = new CheckBox(this);
+        showWa.setText("Показывать иконку WhatsApp");
+        showWa.setTextColor(Ui.textColor);
+        showWa.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 16);
+        showWa.setChecked(store.settings.showMainWhatsapp);
+        showWa.setOnCheckedChangeListener((b, v) -> {
+            store.settings.showMainWhatsapp = v;
+            store.save();
+        });
+        qr.addView(showWa);
+        box.addView(qr);
     }
 
     private void themeCard() {
