@@ -1,8 +1,8 @@
 {
-  "versionCode": 25,
-  "versionName": "0.24",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.24.apk",
-  "sha256": "3d4db73d42858322dd800b3f285cee22ad9f6f1fdbaa2667c264141ee7509e4a",
-  "notes": "Настройки слушаются цвета, касса в два столбца, кнопки журнала справа",
-  "sizeBytes": 181409
+  "versionCode": 26,
+  "versionName": "0.25",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.25.apk",
+  "sha256": "c8d67215df55ce3ea7d1feabca082d08e702acf7ef25c03cb72e3bd0d60b92dd",
+  "notes": "QR-код и номер телефона: выбор, что показывать, и положение номера",
+  "sizeBytes": 183065
 }
