@@ -144,11 +144,15 @@ public class CashActivity extends Activity {
         java.util.Collections.sort(list, java.util.Collections.reverseOrder());
 
         LinkedHashMap<Integer, Integer> values = incomeMode
-                ? new LinkedHashMap<Integer, Integer>()
+                ? shift.cashIncome(currency)
                 : shift.cash(currency, end);
-        // Номиналы, которых уже нет в настройках, не теряем.
+        // Номиналы, которых уже нет в настройках, не теряем, но только своего вида:
+        // на шаге монет не должно появляться купюр и наоборот.
         for (Integer d : values.keySet()) {
-            if (values.get(d) > 0 && !list.contains(d)) list.add(d);
+            if (values.get(d) <= 0 || list.contains(d)) continue;
+            boolean isNote = c.notes.contains(d) || (!c.coins.contains(d) && d >= 500);
+            boolean fits = allPart || (isNote == notesPart);
+            if (fits) list.add(d);
         }
         java.util.Collections.sort(list, java.util.Collections.reverseOrder());
 
@@ -217,13 +221,14 @@ public class CashActivity extends Activity {
         if (c == null) return;
 
         if (incomeMode) {
+            // Приход не суммируется вслепую: форма открывается с уже введённым,
+            // сохранение заменяет значения. Иначе повторное открытие удваивало сумму.
             LinkedHashMap<Integer, Integer> income = shift.cashIncome(currency);
+            income.clear();
             for (Map.Entry<Integer, EditText> e : fields.entrySet()) {
                 int denom = e.getKey();
                 int count = (int) Fmt.parse(e.getValue().getText().toString());
-                if (count <= 0) continue;
-                Integer was = income.get(denom);
-                income.put(denom, (was == null ? 0 : was) + count);
+                if (count > 0) income.put(denom, count);
             }
             return;
         }

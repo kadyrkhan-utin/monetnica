@@ -238,7 +238,8 @@ public class LogicTest {
         Shift s2 = baseShift();
         s2.aggWithdrawn = 1000;
         Calc.Result r = Calc.shift(s2, st);
-        ok("комиссия за вывод входит в расходы", r.expensesTotal >= 36000 + 11);
+        eq("комиссия за вывод не в расходах", 36000, r.expensesTotal);
+        eq("комиссия за вывод считается отдельно", 1000 * 0.011, r.agg.withdrawFee);
     }
 
     // ---------- топливо ----------
@@ -364,8 +365,8 @@ public class LogicTest {
         eq("масштаб сохранился", 1.3, d.settings.uiScale);
         eq("ориентация сохранилась", "landscape", d.settings.orientation);
         eq("купюры сохранились", 2, d.settings.notes.size());
-        eq("парков", 2, d.settings.parks.size());
-        eq("не выведено у второго парка", 1000, d.settings.parks.get(1).unwithdrawn);
+        eq("парков", 1, d.settings.parks.size());
+        eq("не выведено у парка", 1000, d.settings.parks.get(0).unwithdrawn);
         eq("карт", 1, d.settings.cards.size());
         ok("ссылки сообщества есть", d.settings.links.size() >= 4);
 

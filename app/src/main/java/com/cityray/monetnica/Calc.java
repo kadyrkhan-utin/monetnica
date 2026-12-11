@@ -239,9 +239,9 @@ final class Calc {
 
         r.inDriver = s.inDriver;
         r.expensesOther = expensesSum(s);
-        // Комиссия за вывод денег с баланса агрегатора — тоже расход смены.
-        double withdrawFee = st.aggEnabled ? r.agg.withdrawFee : 0;
-        r.expensesTotal = r.expensesOther + withdrawFee + r.inDriver;
+        // Комиссия за вывод не входит в расходы: она уже внутри баланса агрегатора,
+        // поэтому показывается отдельным блоком «Сборы», а не второй раз в прибыли.
+        r.expensesTotal = r.expensesOther + r.inDriver;
         r.profit = r.revenue - r.expensesTotal;
 
         r.distance = Math.max(0, s.odoEnd - s.odoStart);

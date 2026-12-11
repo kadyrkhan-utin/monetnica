@@ -75,12 +75,38 @@ public class SettingsDataActivity extends Activity {
     }
 
     private void saveToAppFolder(String name) {
+        String text = pendingExport == null ? store.exportText() : pendingExport;
+
+        // Сначала пробуем открытые «Загрузки»: оттуда файл легко достать.
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            try {
+                android.content.ContentValues v = new android.content.ContentValues();
+                v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name);
+                v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/json");
+                v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,
+                        android.os.Environment.DIRECTORY_DOWNLOADS + "/Монетница");
+                Uri uri = getContentResolver().insert(
+                        android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                if (uri != null) {
+                    OutputStream os = getContentResolver().openOutputStream(uri);
+                    if (os != null) {
+                        os.write(text.getBytes(StandardCharsets.UTF_8));
+                        os.close();
+                        Ui.info(this, "Файл сохранён",
+                                "Папка «Загрузки → Монетница».\nФайл: " + name);
+                        return;
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+
         try {
             File dir = getExternalFilesDir(null);
             if (dir == null) dir = getFilesDir();
             File f = new File(dir, name);
             FileOutputStream fos = new FileOutputStream(f);
-            fos.write(pendingExport.getBytes(StandardCharsets.UTF_8));
+            fos.write(text.getBytes(StandardCharsets.UTF_8));
             fos.close();
             Ui.info(this, "Файл сохранён", "Путь: " + f.getAbsolutePath()
                     + "\n\nПередайте его на другое устройство и загрузите там.");

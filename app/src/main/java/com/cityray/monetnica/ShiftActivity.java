@@ -149,6 +149,20 @@ public class ShiftActivity extends Activity {
         addTile(row, "Заправка", Fmt.money(fuelSum), this::addFuelDialog);
         box.addView(row);
 
+        LinearLayout aggRow = new LinearLayout(this);
+        aggRow.setOrientation(LinearLayout.HORIZONTAL);
+        addTile(aggRow, st.aggName, Fmt.money(shift.aggGross), () ->
+                askAmount("Оплата от пассажиров за смену", "Сумма, ₸", shift.aggGross, sum -> {
+                    shift.aggGross = sum;
+                    touch();
+                }));
+        addTile(aggRow, "Начислено по заказам", Fmt.money(shift.aggNetFact), () ->
+                askAmount("Начислено по заказам (из приложения)", "Сумма, ₸", shift.aggNetFact, sum -> {
+                    shift.aggNetFact = sum;
+                    touch();
+                }));
+        box.addView(aggRow);
+
         LinearLayout end = Ui.card(this);
         end.addView(Ui.h2(this, "Завершение"));
         end.addView(Ui.muted(this, "Дальше семь шагов: одометр, купюры, монеты, баланс, вывод, карты, проверка."));
@@ -279,26 +293,32 @@ public class ShiftActivity extends Activity {
 
         LinearLayout inc = Ui.card(this);
         inc.addView(Ui.h2(this, "Доход"));
-        inc.addView(Ui.row(this, "Наличными", Fmt.money(r.cashRevenue)));
+        inc.addView(Ui.row(this, "Наличными за смену", Fmt.money(r.cashRevenue)));
         for (Currency cur : st.enabledCurrencies()) {
             double[] v = r.cashByCurrency.get(cur.code);
             if (v == null || (v[2] == 0 && v[3] == 0)) continue;
-            inc.addView(Ui.muted(this, cur.code + ": купюрами " + Fmt.num(v[2])
+            inc.addView(Ui.muted(this, "на руках " + cur.code + ": купюрами " + Fmt.num(v[2])
                     + ", монетами " + Fmt.num(v[3]) + " " + cur.symbol));
         }
-        inc.addView(Ui.row(this, "Kaspi", Fmt.money(r.kaspi)));
+        boolean kaspiIsCard = false;
+        for (Card c : st.enabledCards()) if (c.name.toLowerCase().contains("kaspi")) kaspiIsCard = true;
+        if (!kaspiIsCard && (r.kaspi != 0 || shift.kaspiStart != 0 || shift.kaspiEnd != 0)) {
+            inc.addView(Ui.row(this, "Kaspi", Fmt.money(r.kaspi)));
+        }
         inc.addView(Ui.row(this, "Из " + st.aggName, Fmt.money(r.appNet)));
         inc.addView(Ui.divider(this));
         inc.addView(Ui.row(this, "Всего доход", Fmt.money(r.revenue)));
         box.addView(inc);
 
+        if (st.aggEnabled && (r.agg.hasData() || !shift.withdrawals.isEmpty())) {
+            box.addView(boxesCard(r));
+        }
+
         LinearLayout exp = Ui.card(this);
         exp.addView(Ui.h2(this, "Расходы"));
         for (Expense e : shift.expenses) exp.addView(Ui.muted(this, e.name + " · " + Fmt.money(e.amount)));
         if (shift.inDriver > 0) exp.addView(Ui.muted(this, "InDriver · " + Fmt.money(shift.inDriver)));
-        if (r.agg.withdrawFee > 0) {
-            exp.addView(Ui.muted(this, "Комиссия за вывод · " + Fmt.money(r.agg.withdrawFee)));
-        }
+        if (shift.expenses.isEmpty() && shift.inDriver <= 0) exp.addView(Ui.muted(this, "Расходов нет."));
         exp.addView(Ui.divider(this));
         exp.addView(Ui.row(this, "Всего расходов", Fmt.money(r.expensesTotal)));
         box.addView(exp);
@@ -319,16 +339,72 @@ public class ShiftActivity extends Activity {
         Ui.addButton(box, del);
     }
 
+    /** Сборы агрегатора: всё, что забирает Яндекс, отдельным блоком. */
+    private LinearLayout boxesCard(Calc.Result r) {
+        Settings st = store.settings;
+        Calc.Agg a = r.agg;
+        LinearLayout c = Ui.card(this);
+        c.addView(Ui.h2(this, "Сборы " + st.aggName));
+        c.addView(Ui.muted(this, "Оплата от пассажиров: " + Fmt.money(shift.aggGross)));
+        c.addView(Ui.muted(this, "Начислено по заказам: "
+                + (shift.aggNetFact > 0 ? Fmt.money(shift.aggNetFact) : "не введено")));
+
+        if (a.hasData()) {
+            c.addView(Ui.divider(this));
+            c.addView(Ui.muted(this, "комиссия сервиса · " + Fmt.money(a.service)));
+            c.addView(Ui.muted(this, "НДС · " + Fmt.money(a.vat)));
+            c.addView(Ui.muted(this, "парк · " + Fmt.money(a.park)
+                    + (a.parkPercent > 0 ? " (" + Fmt.num1(a.parkPercent) + "%)" : "")));
+            c.addView(Ui.muted(this, "соц. платежи · " + Fmt.money(a.social)));
+        }
+        if (a.withdrawFee > 0) {
+            c.addView(Ui.muted(this, "комиссия за вывод · " + Fmt.money2(a.withdrawFee)));
+        }
+        c.addView(Ui.row(this, "Всего сборов",
+                Fmt.money2(a.deductions + a.withdrawFee), Ui.dangerColor));
+
+        c.addView(Ui.divider(this));
+        c.addView(Ui.row(this, "Баланс на начало", Fmt.money2(shift.balanceStart)));
+        c.addView(Ui.row(this, "Баланс на конец", Fmt.money2(shift.balanceEnd)));
+        c.addView(Ui.row(this, "Изменение баланса",
+                Fmt.money2(shift.balanceEnd - shift.balanceStart)));
+        if (shift.aggWithdrawn > 0) {
+            c.addView(Ui.row(this, "Выведено на карты", Fmt.money2(shift.aggWithdrawn)));
+            c.addView(Ui.row(this, "Поступит на карты", Fmt.money2(shift.aggWithdrawn),
+                    Ui.accentColor));
+            c.addView(Ui.row(this, "Заработано за смену",
+                    Fmt.money2(shift.balanceEnd - shift.balanceStart + shift.aggWithdrawn)));
+        }
+        return c;
+    }
+
     private void fuelBlock() {
         LinearLayout c = Ui.card(this);
         c.addView(Ui.h2(this, "Топливо"));
-        if (store.settings.showConsumption) {
+
+        List<FuelEntry> entries = store.fuelForShift(shift.id);
+        if (entries.isEmpty()) {
+            c.addView(Ui.muted(this, "Заправок нет."));
+        }
+        for (FuelEntry f : entries) {
+            FuelType t = store.settings.fuelById(f.fuelTypeId);
+            String unit = t == null ? "л" : t.unit;
+            String name = t == null ? "Топливо" : t.name;
+            c.addView(Ui.body(this, name + " · " + Fmt.num2(f.liters) + " " + unit
+                    + " · " + Fmt.money(f.amount)));
+            c.addView(Ui.muted(this, sourceName(f.source, f.cardId)
+                    + (f.full ? " · до полного" : "") + " · одометр " + Fmt.num1(f.odometer)));
+        }
+
+        if (store.settings.showConsumption && !store.settings.fuels.isEmpty()) {
+            c.addView(Ui.divider(this));
             for (FuelType t : store.settings.fuels) {
                 Calc.Cons cons = Calc.forShift(shift, store.fuel, t.id);
                 if (cons.valid) {
                     c.addView(Ui.row(this, t.name, Fmt.num2(cons.per100) + " " + t.unit + "/100 км"));
                 } else {
                     c.addView(Ui.row(this, t.name, "—"));
+                    c.addView(Ui.muted(this, "Нет данных: нужны заправки «до полного» на границах"));
                 }
             }
         }
@@ -447,6 +523,21 @@ public class ShiftActivity extends Activity {
                     e.amount = sum;
                     e.category = C.CATEGORIES[rg.getCheckedRadioButtonId() - 2000];
                     e.source = card.isChecked() ? C.CARD : C.CASH;
+
+                    // Свой расход сразу становится статьёй, иначе он не находится
+                    // в списке при следующем добавлении и заводится второй раз.
+                    boolean exists = false;
+                    for (ExpenseItem it : store.settings.items) {
+                        if (it.name.equalsIgnoreCase(n)) exists = true;
+                    }
+                    if (!exists) {
+                        ExpenseItem ni = new ExpenseItem();
+                        ni.name = n;
+                        ni.category = e.category;
+                        ni.source = e.source;
+                        store.settings.items.add(ni);
+                    }
+
                     shift.expenses.add(e);
                     touch();
                 }).show();

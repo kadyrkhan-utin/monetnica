@@ -1,8 +1,8 @@
 {
-  "versionCode": 11,
-  "versionName": "0.10",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.10.apk",
-  "sha256": "43770c8085a767427c32a6420c6800d6ed97b7a8184332a1e154947841265c37",
-  "notes": "Настройки плитками, приход наличных и по картам, версия в шапке, новые иконки",
-  "sizeBytes": 142165
+  "versionCode": 12,
+  "versionName": "0.11",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.11.apk",
+  "sha256": "548a1d51112a86dff1f3d17422e8c1aaaa884bebc379ab251502e1e9aac690c5",
+  "notes": "Исправлены монеты на шаге купюр, двойной приход наличных, сборы Яндекса, десятичные суммы, виджеты",
+  "sizeBytes": 143737
 }

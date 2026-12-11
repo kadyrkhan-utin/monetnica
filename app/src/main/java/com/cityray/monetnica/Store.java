@@ -218,9 +218,7 @@ final class Store {
         petrol.unit = "л";
         s.fuels.add(petrol);
 
-        Park park = new Park();
-        park.name = "Мой таксопарк";
-        s.parks.add(park);
+        // Парков по умолчанию нет: водитель заводит свой. Старые файлы со списком читаются как есть.
 
         s.links.add(link(C.L_WHATSAPP, "Сообщество 10kz в WhatsApp",
                 "https://chat.whatsapp.com/Lvn2Jm038IO5NBtGnk2N0F", true));

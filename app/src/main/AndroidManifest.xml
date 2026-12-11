@@ -148,7 +148,9 @@
 
         <receiver
             android:name=".Widgets$Fuel"
-            android:exported="true">
+            android:exported="true"
+            android:label="Монетница: Заправка"
+            android:icon="@drawable/ic_tab_fuel">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -159,7 +161,9 @@
 
         <receiver
             android:name=".Widgets$Expense"
-            android:exported="true">
+            android:exported="true"
+            android:label="Монетница: Расход"
+            android:icon="@drawable/ic_widget_expense">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -170,7 +174,9 @@
 
         <receiver
             android:name=".Widgets$Pay"
-            android:exported="true">
+            android:exported="true"
+            android:label="Монетница: Оплата"
+            android:icon="@drawable/ic_widget_pay">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -181,7 +187,9 @@
 
         <receiver
             android:name=".Widgets$Summary"
-            android:exported="true">
+            android:exported="true"
+            android:label="Монетница: Смена"
+            android:icon="@mipmap/ic_launcher">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

@@ -27,6 +27,7 @@ public class MainActivity extends Activity {
         Ui.applyTheme(this);
         store = Store.get(this);
         if (b != null) periodMode = b.getInt("period", 0);
+        routeWidgetAction();
     }
 
     @Override

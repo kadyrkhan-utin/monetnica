@@ -25,6 +25,12 @@ final class Fmt {
         return pattern("#,##0").format(Math.round(v)) + "\u00A0₸";
     }
 
+    /** Для сверки с банком: без округления, с копейками. */
+    static String money2(double v) {
+        String s = pattern("#,##0.00").format(v);
+        return s + "\u00A0₸";
+    }
+
     static String money1(double v) {
         return pattern("#,##0.0").format(v) + "\u00A0₸";
     }

@@ -299,15 +299,21 @@ public class ShiftCloseActivity extends Activity {
         cash.addView(Ui.row(this, "Изменение", signed(cashDelta), color(deltaColor(cashDelta))));
         box.addView(cash);
 
-        LinearLayout kaspi = Ui.card(this);
-        kaspi.addView(Ui.h2(this, "Kaspi"));
-        kaspi.addView(Ui.row(this, "На начало", Fmt.money(shift.kaspiStart)));
-        kaspi.addView(Ui.row(this, "На конец", Fmt.money(shift.kaspiEnd)));
-        kaspi.addView(Ui.row(this, "Изменение", signed(r.kaspiDelta), color(deltaColor(r.kaspiDelta))));
-        if (shift.kaspi > 0) {
-            kaspi.addView(Ui.row(this, "Переводы за смену", Fmt.money(shift.kaspi)));
+        // Kaspi показываем отдельно только если это не карта из настроек
+        // и по нему есть движение: иначе блок дублирует карты.
+        boolean kaspiIsCard = false;
+        for (Card c : st.enabledCards()) if (c.name.toLowerCase().contains("kaspi")) kaspiIsCard = true;
+        if (!kaspiIsCard && (shift.kaspi != 0 || shift.kaspiStart != 0 || shift.kaspiEnd != 0)) {
+            LinearLayout kaspi = Ui.card(this);
+            kaspi.addView(Ui.h2(this, "Kaspi"));
+            kaspi.addView(Ui.row(this, "На начало", Fmt.money2(shift.kaspiStart)));
+            kaspi.addView(Ui.row(this, "На конец", Fmt.money2(shift.kaspiEnd)));
+            kaspi.addView(Ui.row(this, "Изменение", signed(r.kaspiDelta), color(deltaColor(r.kaspiDelta))));
+            if (shift.kaspi > 0) {
+                kaspi.addView(Ui.row(this, "Переводы за смену", Fmt.money(shift.kaspi)));
+            }
+            box.addView(kaspi);
         }
-        box.addView(kaspi);
 
         List<Card> cards = st.enabledCards();
         if (!cards.isEmpty()) {
@@ -317,8 +323,8 @@ public class ShiftCloseActivity extends Activity {
                 CardAmount ca = shift.card(card.id);
                 if (ca == null) continue;
                 double d = ca.end - ca.start;
-                cc.addView(Ui.row(this, card.name + " на конец", Fmt.money(ca.end)));
-                TextView sub = Ui.muted(this, "было " + Fmt.money(ca.start)
+                cc.addView(Ui.row(this, card.name + " на конец", Fmt.money2(ca.end)));
+                TextView sub = Ui.muted(this, "было " + Fmt.money2(ca.start)
                         + ", изменение " + signed(d));
                 sub.setTextColor(deltaColor(d));
                 cc.addView(sub);
@@ -372,7 +378,7 @@ public class ShiftCloseActivity extends Activity {
         c.addView(Ui.h2(this, "Яндекс Про"));
         c.addView(Ui.row(this, "Баланс на конец", Fmt.money(shift.balanceEnd)));
         c.addView(Ui.row(this, "Баланс на начало", Fmt.money(shift.balanceStart)));
-        double d = shift.balanceEnd + shift.aggWithdrawn - shift.balanceStart;
+        double d = shift.balanceEnd - shift.balanceStart;
         c.addView(Ui.row(this, "Изменение", signed(d), color(deltaColor(d))));
 
         if (!shift.withdrawals.isEmpty()) {
@@ -385,7 +391,7 @@ public class ShiftCloseActivity extends Activity {
                         + Fmt.money(w.amount) + " · " + Fmt.num1(share) + "%"));
             }
             c.addView(Ui.row(this, "Комиссия за вывод", "−" + Fmt.money(a.withdrawFee), Ui.dangerColor));
-            c.addView(Ui.row(this, "Поступит на карты", Fmt.money(a.payout)));
+            c.addView(Ui.row(this, "Поступит на карты", Fmt.money2(a.withdrawn)));
         }
 
         if (a.hasData()) {
