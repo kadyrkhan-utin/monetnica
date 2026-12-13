@@ -99,14 +99,41 @@ public class ShiftActivity extends Activity {
         box.addView(Ui.title(this, "Смена идёт"));
         box.addView(Ui.muted(this, Fmt.dateTime(shift.startedAt)));
 
+        Calc.Result rr = Calc.shift(shift, st);
         LinearLayout start = Ui.card(this);
         start.addView(Ui.h2(this, "Начало"));
         if (car != null) start.addView(Ui.row(this, "Автомобиль", car.title()));
         if (park != null) start.addView(Ui.row(this, "Таксопарк", park.name));
         start.addView(Ui.row(this, "Одометр", String.valueOf((long) shift.odoStart)));
-        start.addView(Ui.row(this, "Наличными", Fmt.money(Calc.cashKzt(shift, false, st))));
+
+        // Наличные на начало: купюры и монеты отдельно — так удобнее сверять и фотографировать.
+        double[] kzt = rr.cashByCurrency.get("KZT");
+        if (kzt != null) {
+            start.addView(Ui.row(this, "Наличные купюрами", Fmt.money2(kzt[0])));
+            start.addView(Ui.row(this, "Наличные монетами", Fmt.money2(kzt[1])));
+        }
+        for (Currency cur : st.enabledCurrencies()) {
+            if ("KZT".equals(cur.code)) continue;
+            double[] v = rr.cashByCurrency.get(cur.code);
+            if (v == null || (v[0] == 0 && v[1] == 0)) continue;
+            start.addView(Ui.muted(this, cur.code + ": купюрами " + Fmt.num2(v[0])
+                    + ", монетами " + Fmt.num2(v[1]) + " " + cur.symbol));
+        }
+
+        boolean kaspiCard = false;
+        for (Card c : st.enabledCards()) {
+            CardAmount ca = shift.card(c.id);
+            if (ca == null) continue;
+            boolean isKaspi = c.name.toLowerCase().contains("kaspi");
+            if (isKaspi) kaspiCard = true;
+            start.addView(Ui.row(this, (isKaspi ? "Kaspi" : c.name) + " на начало",
+                    Fmt.money2(ca.start)));
+        }
+        if (!kaspiCard && shift.kaspiStart > 0) {
+            start.addView(Ui.row(this, "Kaspi на начало", Fmt.money2(shift.kaspiStart)));
+        }
         if (shift.balanceStart > 0) {
-            start.addView(Ui.row(this, "Баланс " + st.aggName, Fmt.money(shift.balanceStart)));
+            start.addView(Ui.row(this, "Баланс " + st.aggName, Fmt.money2(shift.balanceStart)));
         }
         box.addView(start);
 

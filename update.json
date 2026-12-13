@@ -1,8 +1,8 @@
 {
-  "versionCode": 29,
-  "versionName": "0.28",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.28.apk",
-  "sha256": "df9a180329d2a06384aab1d0340e1e55c45b6df4e3c669e1d2ad07a243f20b3b",
-  "notes": "Виджет QR-кода: открывает оплату на весь экран, двойное касание закрывает",
-  "sizeBytes": 187401
+  "versionCode": 30,
+  "versionName": "0.29",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.29.apk",
+  "sha256": "75e7ba38c19afcbdef29327a9e9a8ad106ac4cfbfcf87c5e5d9e4f410224972c",
+  "notes": "Кнопки добавления на главной, итоги смены в журнале, касса с суммами и прокруткой",
+  "sizeBytes": 188949
 }

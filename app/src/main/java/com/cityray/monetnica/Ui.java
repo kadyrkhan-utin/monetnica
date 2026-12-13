@@ -182,6 +182,22 @@ final class Ui {
         return screen(a, title, tab, null);
     }
 
+    /** Добавляет место под клавиатуру: на ГУ она перекрывает низ экрана. */
+    static void imePadding(final android.view.View content) {
+        final int base = content.getPaddingBottom();
+        content.setOnApplyWindowInsetsListener((v, insets) -> {
+            int ime = 0;
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                ime = insets.getInsets(android.view.WindowInsets.Type.ime()).bottom;
+            } else {
+                ime = insets.getSystemWindowInsetBottom();
+            }
+            v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), base + ime);
+            return insets;
+        });
+        content.requestApplyInsets();
+    }
+
     static LinearLayout screen(Activity a, String title, int tab, String right) {
         LinearLayout root = new LinearLayout(a);
         root.setOrientation(LinearLayout.VERTICAL);

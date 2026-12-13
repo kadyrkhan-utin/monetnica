@@ -84,6 +84,7 @@ public class CashActivity extends Activity {
                 : incomeMode ? "Приход наличными"
                 : allPart ? "Наличные" : notesPart ? "Купюры" : "Монеты";
         box = Ui.screen(this, ttl + (incomeMode ? "" : end ? " в конце" : " в начале"), -1);
+        Ui.imePadding(box);
         box.addView(Ui.muted(this, editing != null
                 ? "Исправьте состав купюр и монет — запись пересчитается."
                 : incomeMode
@@ -243,6 +244,13 @@ public class CashActivity extends Activity {
             row.addView(count, new LinearLayout.LayoutParams(Ui.dp(this, 64),
                     LinearLayout.LayoutParams.WRAP_CONTENT));
 
+            // Сумма по номиналу: видно, сколько даёт каждая строка.
+            TextView sum = Ui.body(this, "");
+            sum.setGravity(Gravity.END);
+            sum.setTextColor(Ui.mutedColor);
+            row.addView(sum, new LinearLayout.LayoutParams(Ui.dp(this, 72),
+                    LinearLayout.LayoutParams.WRAP_CONTENT));
+
             Integer v = values.get(d);
             if (v != null && v > 0) count.setText(String.valueOf(v));
 
@@ -259,6 +267,7 @@ public class CashActivity extends Activity {
             });
 
             fields.put(d, count);
+            sums.put(d, sum);
             col.addView(row);
         }
         return col;

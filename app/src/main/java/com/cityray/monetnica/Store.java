@@ -356,6 +356,7 @@ final class Store {
         o.put("showMainQr", s.showMainQr);
         o.put("showMainWhatsapp", s.showMainWhatsapp);
         o.put("showMainTotals", s.showMainTotals);
+        o.put("showMainAmounts", s.showMainAmounts);
         o.put("qrPhone", s.qrPhone);
         o.put("qrShow", s.qrShow);
         o.put("qrPhoneTop", s.qrPhoneTop);
@@ -493,6 +494,7 @@ final class Store {
         s.showMainQr = o.optBoolean("showMainQr", true);
         s.showMainWhatsapp = o.optBoolean("showMainWhatsapp", true);
         s.showMainTotals = o.optBoolean("showMainTotals", true);
+        s.showMainAmounts = o.optBoolean("showMainAmounts", true);
         s.qrPhone = o.optString("qrPhone", "");
         s.qrShow = o.optInt("qrShow", 2);
         s.qrPhoneTop = o.optBoolean("qrPhoneTop", false);

@@ -3,7 +3,6 @@ package com.cityray.monetnica;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -54,11 +53,8 @@ public class IncomeDetailActivity extends Activity {
                 : cardName(cardId());
         box = Ui.screen(this, title, -1);
 
-        if ("WITHDRAW".equals(kind)) {
-            withdrawals();
-        } else {
-            payments();
-        }
+        if ("WITHDRAW".equals(kind)) withdrawals();
+        else payments();
     }
 
     private String cardName(String id) {
@@ -74,19 +70,17 @@ public class IncomeDetailActivity extends Activity {
         double total = 0;
         for (Payment p : list) total += p.amount;
 
-        LinearLayout head = Ui.card(this);
-        head.addView(Ui.h2(this, "Записей: " + list.size()));
-        head.addView(Ui.row(this, "Всего", Fmt.money2(total)));
-        box.addView(head);
+        LinearLayout c = Ui.card(this);
+        c.addView(Ui.h2(this, "Записей: " + list.size()));
+        c.addView(Ui.row(this, "Всего", Fmt.money2(total)));
 
         if (list.isEmpty()) {
-            LinearLayout c = Ui.card(this);
             c.addView(Ui.muted(this, "Записей нет."));
-            box.addView(c);
         }
 
         for (final Payment p : list) {
-            LinearLayout c = Ui.card(this);
+            c.addView(Ui.divider(this));
+
             TextView sum = Ui.body(this, Fmt.money2(p.amount));
             sum.setTypeface(sum.getTypeface(), android.graphics.Typeface.BOLD);
             c.addView(sum);
@@ -102,14 +96,11 @@ public class IncomeDetailActivity extends Activity {
                 c.addView(Ui.muted(this, sb.toString()));
             }
 
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            android.view.View spacer = new android.view.View(this);
-            row.addView(spacer, new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            row.addView(Ui.link(this, "Редактировать", v -> editPayment(p)));
-            row.addView(Ui.link(this, "Удалить", v -> Ui.confirm(this, "Удалить запись?",
+            LinearLayout actions = new LinearLayout(this);
+            actions.setOrientation(LinearLayout.HORIZONTAL);
+            actions.setGravity(android.view.Gravity.END);
+            actions.addView(Ui.link(this, "Редактировать", v -> editPayment(p)));
+            actions.addView(Ui.link(this, "Удалить", v -> Ui.confirm(this, "Удалить запись?",
                     "Запись на " + Fmt.money2(p.amount) + " от " + Fmt.dateTime(p.at)
                             + " удалится, доход смены уменьшится.",
                     "Удалить", () -> {
@@ -117,9 +108,9 @@ public class IncomeDetailActivity extends Activity {
                         store.save();
                         render();
                     })));
-            c.addView(row);
-            box.addView(c);
+            c.addView(actions);
         }
+        box.addView(c);
 
         Button add = Ui.button(this, "Добавить", v -> addPayment());
         Ui.addButton(box, add);
@@ -161,21 +152,12 @@ public class IncomeDetailActivity extends Activity {
         }
         final EditText e = Ui.number(this, "сумма, ₸");
         e.setText(Fmt.num2(p.amount).replace(",00", ""));
-        LinearLayout v = new LinearLayout(this);
-        v.setOrientation(LinearLayout.VERTICAL);
-        v.setPadding(Ui.dp(this, 20), Ui.dp(this, 8), Ui.dp(this, 20), 0);
-        v.addView(Ui.muted(this, "Сумма записи"));
-        v.addView(e);
-        v.addView(Ui.muted(this, "Если поменять сумму, состав купюр сбросится: "
-                + "его проще ввести заново."));
-
-        Ui.dialog(this).setTitle("Правка записи").setView(v)
+        Ui.dialog(this).setTitle("Правка записи").setView(e)
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("Сохранить", (d, w) -> {
                     double sum = Fmt.parse(e.getText().toString());
                     if (sum <= 0) return;
                     p.amount = sum;
-                    p.denoms.clear();
                     shift.updatedAt = System.currentTimeMillis();
                     store.save();
                     render();
@@ -186,30 +168,25 @@ public class IncomeDetailActivity extends Activity {
         double total = 0;
         for (Withdrawal w : shift.withdrawals) total += w.amount;
 
-        LinearLayout head = Ui.card(this);
-        head.addView(Ui.h2(this, "Выведено с баланса"));
-        head.addView(Ui.row(this, "Всего", Fmt.money2(total)));
-        head.addView(Ui.muted(this, "Вывод — перевод между своими счетами, в доход он "
-                + "входит отдельной строкой и не считается заработком дважды."));
-        box.addView(head);
+        LinearLayout c = Ui.card(this);
+        c.addView(Ui.h2(this, "Выведено с баланса"));
+        c.addView(Ui.row(this, "Всего", Fmt.money2(total)));
+        c.addView(Ui.muted(this, "Вывод — перевод между своими счетами: в доход он "
+                + "не считается заработком дважды."));
 
         if (shift.withdrawals.isEmpty()) {
-            LinearLayout c = Ui.card(this);
             c.addView(Ui.muted(this, "Выводов нет."));
-            box.addView(c);
         }
 
         for (final Withdrawal w : shift.withdrawals) {
-            LinearLayout c = Ui.card(this);
+            c.addView(Ui.divider(this));
             c.addView(Ui.body(this, cardName(w.cardId) + " · " + Fmt.money2(w.amount)));
 
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            android.view.View spacerW = new android.view.View(this);
-            row.addView(spacerW, new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            row.addView(Ui.link(this, "Редактировать", v -> editWithdrawal(w)));
-            row.addView(Ui.link(this, "Удалить", v -> Ui.confirm(this, "Удалить вывод?",
+            LinearLayout actions = new LinearLayout(this);
+            actions.setOrientation(LinearLayout.HORIZONTAL);
+            actions.setGravity(android.view.Gravity.END);
+            actions.addView(Ui.link(this, "Редактировать", v -> editWithdrawal(w)));
+            actions.addView(Ui.link(this, "Удалить", v -> Ui.confirm(this, "Удалить вывод?",
                     Fmt.money2(w.amount) + " на " + cardName(w.cardId),
                     "Удалить", () -> {
                         shift.withdrawals.remove(w);
@@ -217,9 +194,9 @@ public class IncomeDetailActivity extends Activity {
                         store.save();
                         render();
                     })));
-            c.addView(row);
-            box.addView(c);
+            c.addView(actions);
         }
+        box.addView(c);
     }
 
     private void editWithdrawal(final Withdrawal w) {

@@ -95,6 +95,17 @@ public class SettingsLookActivity extends Activity {
             store.save();
         });
         qr.addView(showTotals);
+
+        final CheckBox showAmounts = new CheckBox(this);
+        showAmounts.setText("Показывать суммы на кнопках");
+        showAmounts.setTextColor(Ui.textColor);
+        showAmounts.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 16);
+        showAmounts.setChecked(store.settings.showMainAmounts);
+        showAmounts.setOnCheckedChangeListener((b, v) -> {
+            store.settings.showMainAmounts = v;
+            store.save();
+        });
+        qr.addView(showAmounts);
         box.addView(qr);
 
         LinearLayout screenCard = Ui.card(this);
