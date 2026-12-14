@@ -1,8 +1,8 @@
 {
-  "versionCode": 38,
-  "versionName": "0.37",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.37.apk",
-  "sha256": "f9ee295e7c6646d53b7ff53743ded1bda4895d225af08cacc29f25a7eea20f29",
-  "notes": "Перетаскивание блоков главной: кнопка «Изменить порядок»",
+  "versionCode": 39,
+  "versionName": "0.38",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.38.apk",
+  "sha256": "ce865f87ca0a99e9a1188ad042885264276638dae5056bd18095d137a8c79b2c",
+  "notes": "release: 0.38 — сборка в GitHub Actions, секреты подписи",
   "sizeBytes": 195205
 }
