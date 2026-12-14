@@ -227,28 +227,20 @@ public class CashActivity extends Activity {
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(0, Ui.dp(this, 4), 0, 0);
 
+            // Номинал и сумма в одной строке: во второй колонке иначе не помещается.
             TextView name = Ui.body(this, Fmt.num(d));
             name.setTypeface(name.getTypeface(), android.graphics.Typeface.BOLD);
+            name.setSingleLine(true);
+            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
             row.addView(name, new LinearLayout.LayoutParams(0,
                     LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-
-            TextView x = Ui.muted(this, "×");
-            x.setPadding(Ui.dp(this, 2), 0, Ui.dp(this, 2), 0);
-            row.addView(x);
 
             final EditText count = Ui.number(this, "0");
             count.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
             count.setGravity(Gravity.CENTER);
             count.setFilters(new android.text.InputFilter[]{
                     new android.text.InputFilter.LengthFilter(3)});
-            row.addView(count, new LinearLayout.LayoutParams(Ui.dp(this, 64),
-                    LinearLayout.LayoutParams.WRAP_CONTENT));
-
-            // Сумма по номиналу: видно, сколько даёт каждая строка.
-            TextView sum = Ui.body(this, "");
-            sum.setGravity(Gravity.END);
-            sum.setTextColor(Ui.mutedColor);
-            row.addView(sum, new LinearLayout.LayoutParams(Ui.dp(this, 72),
+            row.addView(count, new LinearLayout.LayoutParams(Ui.dp(this, 56),
                     LinearLayout.LayoutParams.WRAP_CONTENT));
 
             Integer v = values.get(d);
@@ -267,7 +259,7 @@ public class CashActivity extends Activity {
             });
 
             fields.put(d, count);
-            sums.put(d, sum);
+            sums.put(d, name);
             col.addView(row);
         }
         return col;
@@ -330,6 +322,23 @@ public class CashActivity extends Activity {
             if (count > 0) target.put(denom, count);
             else target.remove(denom);
         }
+    }
+
+    /** «20 000 · 60 000»: номинал жирным, накопленная сумма рядом мелким. */
+    private CharSequence label(int denom, long sum) {
+        android.text.SpannableStringBuilder sb =
+                new android.text.SpannableStringBuilder(Fmt.num(denom));
+        sb.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD),
+                0, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        if (sum > 0) {
+            int start = sb.length();
+            sb.append("  ").append(Fmt.num(sum));
+            sb.setSpan(new android.text.style.ForegroundColorSpan(Ui.mutedColor),
+                    start, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            sb.setSpan(new android.text.style.RelativeSizeSpan(0.8f),
+                    start, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return sb;
     }
 
     private void recalc() {
