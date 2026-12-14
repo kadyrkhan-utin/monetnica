@@ -345,7 +345,8 @@ public class CashActivity extends Activity {
             total += sum;
             TextView tv = sums.get(denom);
             if (tv != null) {
-                tv.setText(count > 0 ? Fmt.num(sum) : "");
+                // Знак равенства отделяет результат умножения от самого номинала.
+                tv.setText("= " + Fmt.num(sum));
                 tv.setTextColor(count > 0 ? Ui.textColor : Ui.mutedColor);
             }
         }

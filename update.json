@@ -1,8 +1,8 @@
 {
-  "versionCode": 34,
-  "versionName": "0.33",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.33.apk",
-  "sha256": "5b61472ee01f1f201219e059574094ac8d93f335700324963a9b3f16964d2291",
-  "notes": "Поле количества слева, номинал и сумма справа, единая подложка",
-  "sizeBytes": 192265
+  "versionCode": 35,
+  "versionName": "0.34",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.34.apk",
+  "sha256": "99aee731ffb3bdee6376cf806542d7ab1f55a1def76e8d02f9ab8051790b14dc",
+  "notes": "Знак равенства перед результатом, обводка на тёмной теме светлее",
+  "sizeBytes": 192269
 }

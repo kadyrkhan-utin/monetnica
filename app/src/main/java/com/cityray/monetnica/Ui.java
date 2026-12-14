@@ -123,7 +123,7 @@ final class Ui {
             accentColor = Color.parseColor("#FF25C08A");
             onAccent = Color.parseColor("#FF08281C");
             dangerColor = Color.parseColor("#FFEF5350");
-            strokeColor = Color.parseColor("#FF333333");
+            strokeColor = Color.parseColor("#FF4A4A4A");
             fieldBg = Color.parseColor("#FF242424");
         } else {
             bg = Color.parseColor("#FFF5F5F3");
