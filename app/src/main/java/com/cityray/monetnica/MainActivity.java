@@ -71,10 +71,135 @@ public class MainActivity extends Activity {
         box = Ui.screen(this, "Монетница", Ui.TAB_HOME, "v" + Updater.currentName(this));
         updateCard();
         header();
-        for (String id : store.settings.mainOrder) drawBlock(id);
+        if (orderMode) {
+            renderOrderMode();
+        } else {
+            for (String id : store.settings.mainOrder) drawBlock(id);
+        }
         if (!checkStarted) {
             checkStarted = true;
             checkUpdates(false);
+        }
+    }
+
+    // ---------- перестановка блоков на главной ----------
+
+    private boolean orderMode;
+    private final ArrayList<LinearLayout> dragBlocks = new ArrayList<>();
+
+    private String orderTitle(String id) {
+        if ("tiles".equals(id)) return "Кнопки прихода и расхода";
+        if ("qr".equals(id)) return "QR и соцсети";
+        if ("shift".equals(id)) return "Смена идёт";
+        if ("totals".equals(id)) return "Итоги";
+        return id;
+    }
+
+    private String orderHint(String id) {
+        Settings st = store.settings;
+        if ("shift".equals(id) && !st.showMainShift) return "скрыт в настройках";
+        if ("totals".equals(id) && !st.showMainTotals) return "скрыт в настройках";
+        return "";
+    }
+
+    /** Режим перестановки: блоки становятся ручками, тапы по содержимому не работают. */
+    private void renderOrderMode() {
+        box.addView(Ui.muted(this, "Перетащите блоки за «⠿» вверх или вниз. "
+                + "Порядок сохраняется сразу."));
+        dragBlocks.clear();
+
+        for (final String id : store.settings.mainOrder) {
+            final LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setPadding(Ui.dp(this, 14), Ui.dp(this, 14), Ui.dp(this, 14), Ui.dp(this, 14));
+            row.setBackground(Ui.rounded(Ui.cardBg, Ui.accentColor, 16, this));
+
+            LinearLayout head = new LinearLayout(this);
+            head.setOrientation(LinearLayout.HORIZONTAL);
+            head.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            TextView handle = Ui.body(this, "⠿");
+            handle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 30 : 22);
+            handle.setPadding(0, 0, Ui.dp(this, 10), 0);
+            head.addView(handle);
+            head.addView(Ui.h2(this, orderTitle(id)));
+            row.addView(head);
+
+            String hint = orderHint(id);
+            if (!hint.isEmpty()) row.addView(Ui.muted(this, hint));
+
+            row.setOnTouchListener(new DragTouch(id, row));
+
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = Ui.dp(this, 10);
+            box.addView(row, lp);
+            dragBlocks.add(row);
+        }
+
+        Button done = Ui.button(this, "Готово", v -> {
+            orderMode = false;
+            render();
+        });
+        Ui.addButton(box, done);
+    }
+
+    /** Номер позиции, куда встанет блок: сколько других блоков выше его середины. */
+    private int dragTarget(View v) {
+        float center = v.getTop() + v.getTranslationY() + v.getHeight() / 2f;
+        int idx = 0;
+        for (View b : dragBlocks) {
+            if (b == v) continue;
+            if (b.getTop() + b.getHeight() / 2f < center) idx++;
+        }
+        return idx;
+    }
+
+    private class DragTouch implements android.view.View.OnTouchListener {
+        private final String id;
+        private final LinearLayout view;
+        private float startRawY;
+        private int startIndex;
+        private int target;
+
+        DragTouch(String id, LinearLayout view) {
+            this.id = id;
+            this.view = view;
+        }
+
+        @Override
+        public boolean onTouch(View v, android.view.MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    startRawY = e.getRawY();
+                    startIndex = dragBlocks.indexOf(view);
+                    target = startIndex;
+                    view.setAlpha(0.85f);
+                    if (box.getParent() != null) {
+                        box.getParent().requestDisallowInterceptTouchEvent(true);
+                    }
+                    return true;
+                case android.view.MotionEvent.ACTION_MOVE:
+                    view.setTranslationY(e.getRawY() - startRawY);
+                    target = dragTarget(view);
+                    return true;
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    if (box.getParent() != null) {
+                        box.getParent().requestDisallowInterceptTouchEvent(false);
+                    }
+                    if (target != startIndex && startIndex >= 0) {
+                        ArrayList<String> order = store.settings.mainOrder;
+                        String moved = order.remove(startIndex);
+                        int to = Math.max(0, Math.min(order.size(), target));
+                        order.add(to, moved);
+                        store.save();
+                    }
+                    orderMode = true;
+                    render();
+                    return true;
+                default:
+                    return true;
+            }
         }
     }
 
@@ -184,6 +309,13 @@ public class MainActivity extends Activity {
     private void header() {
         LinearLayout c = Ui.card(this);
         c.addView(Ui.muted(this, "10kz — Профсоюз Водителей Такси"));
+        if (!orderMode) {
+            Button edit = Ui.ghost(this, "Изменить порядок блоков", v -> {
+                orderMode = true;
+                render();
+            });
+            Ui.addButton(c, edit);
+        }
         box.addView(c);
     }
 
