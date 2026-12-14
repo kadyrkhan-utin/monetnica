@@ -225,12 +225,22 @@ public class CashActivity extends Activity {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(0, Ui.dp(this, 4), 0, 0);
+            // Единая подложка: поле ввода и цифры читаются как одна конструкция.
+            row.setBackground(Ui.rounded(Ui.fieldBg, Ui.strokeColor, 12, this));
+            row.setPadding(Ui.dp(this, 8), Ui.dp(this, 6), Ui.dp(this, 8), Ui.dp(this, 6));
 
-            // Номинал сверху, его сумма снизу — в узкой колонке ничего не обрезается.
+            final EditText count = Ui.number(this, "0");
+            count.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+            count.setGravity(Gravity.CENTER);
+            count.setFilters(new android.text.InputFilter[]{
+                    new android.text.InputFilter.LengthFilter(3)});
+            row.addView(count, new LinearLayout.LayoutParams(Ui.dp(this, 64),
+                    LinearLayout.LayoutParams.WRAP_CONTENT));
+
             LinearLayout info = new LinearLayout(this);
             info.setOrientation(LinearLayout.VERTICAL);
-            TextView name = Ui.body(this, Fmt.num(d));
+            info.setPadding(Ui.dp(this, 8), 0, 0, 0);
+            TextView name = Ui.body(this, "× " + Fmt.num(d));
             name.setTypeface(name.getTypeface(), android.graphics.Typeface.BOLD);
             name.setSingleLine(true);
             info.addView(name);
@@ -239,14 +249,6 @@ public class CashActivity extends Activity {
             info.addView(sum);
             row.addView(info, new LinearLayout.LayoutParams(0,
                     LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-
-            final EditText count = Ui.number(this, "0");
-            count.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-            count.setGravity(Gravity.CENTER);
-            count.setFilters(new android.text.InputFilter[]{
-                    new android.text.InputFilter.LengthFilter(3)});
-            row.addView(count, new LinearLayout.LayoutParams(Ui.dp(this, 56),
-                    LinearLayout.LayoutParams.WRAP_CONTENT));
 
             Integer v = values.get(d);
             if (v != null && v > 0) count.setText(String.valueOf(v));
@@ -265,7 +267,10 @@ public class CashActivity extends Activity {
 
             fields.put(d, count);
             sums.put(d, sum);
-            col.addView(row);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            rlp.topMargin = Ui.dp(this, 6);
+            col.addView(row, rlp);
         }
         return col;
     }
