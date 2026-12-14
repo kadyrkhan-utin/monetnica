@@ -142,6 +142,13 @@ public class QuickFuelActivity extends Activity {
             rb.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 16);
             rg.addView(rb);
         }
+        RadioButton none = new RadioButton(this);
+        none.setId(103);
+        none.setText("Не платил (только для расчёта расхода)");
+        none.setTextColor(Ui.textColor);
+        none.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 16);
+        rg.addView(none);
+
         rg.check(101);
         c.addView(rg);
         box.addView(c);
@@ -173,10 +180,11 @@ public class QuickFuelActivity extends Activity {
                     double l = Fmt.parse(liters.getText().toString());
                     double p = Fmt.parse(price.getText().toString());
                     double a = Fmt.parse(amount.getText().toString());
-                    if (e == liters.getEditableText() || e == price.getEditableText()) {
-                        if (l > 0 && p > 0) amount.setText(Fmt.num2(l * p).replace(",00", ""));
-                    } else if (l > 0 && a > 0) {
-                        price.setText(Fmt.num2(a / l).replace(",00", ""));
+                    if (e == amount.getEditableText()) {
+                        // Сумма задаёт литры по известной цене: цену не трогаем.
+                        if (p > 0 && a > 0) liters.setText(Fmt.num2(a / p).replace(",00", ""));
+                    } else if (l > 0 && p > 0) {
+                        amount.setText(Fmt.num2(l * p).replace(",00", ""));
                     } else if (p > 0 && a > 0) {
                         liters.setText(Fmt.num2(a / p).replace(",00", ""));
                     }
@@ -218,7 +226,10 @@ public class QuickFuelActivity extends Activity {
 
         int checked = rg.getCheckedRadioButtonId();
         List<Card> cards = store.settings.enabledCards();
-        if (checked == 102) {
+        if (checked == 103) {
+            f.source = C.NONE;
+            f.cardId = "";
+        } else if (checked == 102) {
             f.source = C.AGG_BALANCE;
             f.cardId = "";
         } else if (checked >= 200) {
@@ -233,17 +244,20 @@ public class QuickFuelActivity extends Activity {
         store.fuel.add(f);
         type.price = p;
 
-        Expense e = new Expense();
-        e.itemId = f.id;
-        e.name = "Топливо: " + type.name;
-        e.category = C.CAR;
-        e.amount = f.amount;
-        e.source = f.source;
-        e.cardId = f.cardId;
-        e.dependsOnDistance = true;
-        e.system = true;
-        e.at = f.at;
-        shift.expenses.add(e);
+        // Без оплаты расход в деньгах не создаём: литры нужны только для расчёта топлива.
+        if (!C.NONE.equals(f.source)) {
+            Expense e = new Expense();
+            e.itemId = f.id;
+            e.name = "Топливо: " + type.name;
+            e.category = C.CAR;
+            e.amount = f.amount;
+            e.source = f.source;
+            e.cardId = f.cardId;
+            e.dependsOnDistance = true;
+            e.system = true;
+            e.at = f.at;
+            shift.expenses.add(e);
+        }
         shift.updatedAt = System.currentTimeMillis();
         store.save();
         Widgets.refresh(this);

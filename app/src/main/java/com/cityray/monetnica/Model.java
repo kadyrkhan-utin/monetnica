@@ -34,6 +34,8 @@ final class C {
 
     // Виды ссылок сообщества
     static final String L_WHATSAPP = "WHATSAPP";
+    /** Заправка без оплаты: литры записываются, деньги ниоткуда не списываются. */
+    static final String NONE = "NONE";
     static final String L_TELEGRAM = "TELEGRAM";
     static final String L_INSTAGRAM = "INSTAGRAM";
     static final String L_YOUTUBE = "YOUTUBE";
@@ -418,6 +420,7 @@ class Settings {
     boolean showMainAmounts = true;  // показывать суммы на кнопках добавления
     String qrPhone = "";             // номер для экрана QR, только цифры
     int qrShow = 2;                  // 0 — только QR, 1 — только номер, 2 — QR и номер
+    int cashMode = 0;                // 0 — ввод по номиналам, 1 — расчёт со сдачей
     boolean qrPhoneTop = false;      // номер сверху или снизу от QR
     String qrCaption = "";           // подпись рядом с номером, например kaspi.kz
     boolean qrCaptionTop = false;    // подпись над номером или под ним

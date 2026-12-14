@@ -2,20 +2,17 @@ package com.cityray.monetnica;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.view.ViewGroup;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 
-/** Журнал расходов: фильтр по датам, правка и удаление записи. */
+/** Журнал расходов: по сменам, с итогом по каждой, правкой и удалением записи. */
 public class ExpenseJournalActivity extends Activity {
 
     private Store store;
@@ -35,42 +32,33 @@ public class ExpenseJournalActivity extends Activity {
         render();
     }
 
-    private static class Row {
-        Shift shift;
-        Expense expense;
-    }
-
     private void render() {
         box = Ui.screen(this, "Журнал расходов", -1);
         box.addView(filter.view(this, this::render));
 
-        ArrayList<Row> rows = new ArrayList<>();
+        ArrayList<Shift> list = new ArrayList<>();
         for (Shift s : store.shifts) {
             if (s.draft) continue;
-            for (Expense e : s.expenses) {
-                if (!filter.match(e.at)) continue;
-                Row r = new Row();
-                r.shift = s;
-                r.expense = e;
-                rows.add(r);
-            }
+            if (!filter.match(s.startedAt)) continue;
+            if (s.expenses.isEmpty()) continue;
+            list.add(s);
         }
-        Collections.sort(rows, new Comparator<Row>() {
-            @Override
-            public int compare(Row a, Row b) {
-                return Long.compare(b.expense.at, a.expense.at);
-            }
-        });
+        java.util.Collections.sort(list, (a, b) -> Long.compare(b.startedAt, a.startedAt));
 
-        double total = 0;
-        for (Row r : rows) total += r.expense.amount;
+        double totalAll = 0;
+        int countAll = 0;
+        for (Shift s : list) {
+            for (Expense e : s.expenses) totalAll += e.amount;
+            countAll += s.expenses.size();
+        }
 
         LinearLayout head = Ui.card(this);
-        head.addView(Ui.h2(this, "Расходов: " + rows.size()));
-        head.addView(Ui.row(this, "На сумму", Fmt.money2(total)));
+        head.addView(Ui.h2(this, "Расходов: " + countAll));
+        head.addView(Ui.row(this, "На сумму", Fmt.money2(totalAll)));
+        head.addView(Ui.muted(this, "Смен с расходами: " + list.size()));
         box.addView(head);
 
-        if (rows.isEmpty()) {
+        if (list.isEmpty()) {
             LinearLayout c = Ui.card(this);
             c.addView(Ui.muted(this, "За выбранный период расходов нет."));
             box.addView(c);
@@ -78,41 +66,50 @@ public class ExpenseJournalActivity extends Activity {
         }
 
         int shown = 0;
-        for (final Row r : rows) {
-            if (shown++ >= 100) break;
+        for (final Shift s : list) {
+            if (shown++ >= 30) break;
+
+            double sum = 0;
+            for (Expense e : s.expenses) sum += e.amount;
+
             LinearLayout c = Ui.card(this);
+            c.addView(Ui.body(this, Fmt.dateTime(s.startedAt)));
+            TextView total = Ui.body(this, "Итого по смене: " + Fmt.money2(sum));
+            total.setTextColor(Ui.accentColor);
+            c.addView(total);
 
-            TextView name = Ui.body(this, r.expense.name + " · " + Fmt.money2(r.expense.amount));
-            name.setTypeface(name.getTypeface(), android.graphics.Typeface.BOLD);
-            c.addView(name);
-            c.addView(Ui.muted(this, Fmt.dateTime(r.expense.at) + " · "
-                    + C.catName(r.expense.category) + " · " + C.srcName(r.expense.source)));
+            for (final Expense e : s.expenses) {
+                c.addView(Ui.divider(this));
+                TextView line = Ui.body(this, e.name + " · " + Fmt.money2(e.amount));
+                line.setTypeface(line.getTypeface(), android.graphics.Typeface.BOLD);
+                c.addView(line);
+                c.addView(Ui.muted(this, Fmt.time(e.at) + " · " + C.catName(e.category)
+                        + " · " + C.srcName(e.source)));
 
-            Button edit = Ui.link(this, "Редактировать", v -> editDialog(r));
-            c.addView(edit);
-
-            Button del = Ui.danger(this, "Удалить расход", v -> Ui.confirm(this, "Удалить расход?",
-                    r.expense.name + " · " + Fmt.money2(r.expense.amount) + "\n"
-                            + Fmt.dateTime(r.expense.at) + "\n\nПрибыль этой смены пересчитается.",
-                    "Удалить", () -> {
-                        r.shift.expenses.remove(r.expense);
-                        r.shift.updatedAt = System.currentTimeMillis();
-                        store.save();
-                        render();
-                    }));
-            Ui.addButton(c, del);
+                LinearLayout actions = new LinearLayout(this);
+                actions.setOrientation(LinearLayout.HORIZONTAL);
+                actions.setGravity(Gravity.END);
+                actions.addView(Ui.link(this, "Редактировать", v -> editDialog(s, e)));
+                actions.addView(Ui.link(this, "Удалить", v -> Ui.confirm(this, "Удалить расход?",
+                        e.name + " · " + Fmt.money2(e.amount) + "\n"
+                                + Fmt.dateTime(e.at) + "\n\nПрибыль этой смены пересчитается.",
+                        "Удалить", () -> {
+                            s.expenses.remove(e);
+                            s.updatedAt = System.currentTimeMillis();
+                            store.save();
+                            render();
+                        })));
+                c.addView(actions);
+            }
             box.addView(c);
         }
     }
 
-    private void editDialog(final Row r) {
-        final Expense e = r.expense;
-
+    private void editDialog(final Shift s, final Expense e) {
         LinearLayout v = new LinearLayout(this);
         v.setOrientation(LinearLayout.VERTICAL);
         v.setPadding(Ui.dp(this, 20), Ui.dp(this, 8), Ui.dp(this, 20), 0);
 
-        // Название выбирается из справочника статей, руками не набирается.
         final String[] chosenName = {e.name};
         final Button nameBtn = Ui.ghost(this, "Статья: " + e.name, null);
         nameBtn.setOnClickListener(x -> pickItem(chosenName, nameBtn));
@@ -156,7 +153,7 @@ public class ExpenseJournalActivity extends Activity {
                     String[] src = PayPicker.read(payGroup, store);
                     e.source = src[0];
                     e.cardId = src[1];
-                    r.shift.updatedAt = System.currentTimeMillis();
+                    s.updatedAt = System.currentTimeMillis();
                     store.save();
                     render();
                 }).show();

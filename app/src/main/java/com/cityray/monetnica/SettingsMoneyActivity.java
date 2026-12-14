@@ -6,6 +6,8 @@ import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 
 /** Деньги: ставки агрегатора, таксопарки, карты. */
@@ -37,6 +39,7 @@ public class SettingsMoneyActivity extends Activity {
         if ("parks".equals(section)) return "Таксопарки";
         if ("cards".equals(section)) return "Банковские карты";
         if ("currency".equals(section)) return "Валюты кассы";
+        if ("cash".equals(section)) return "Касса";
         return store.settings.aggName;
     }
 
@@ -130,9 +133,40 @@ public class SettingsMoneyActivity extends Activity {
         }
 
         if (sec("currency")) currencies();
+        if (sec("cash")) cashCard();
     }
 
     // ---------- валюты ----------
+
+    /** Логика кассы: ввод по номиналам или расчёт со сдачей. */
+    private void cashCard() {
+        final Settings st = store.settings;
+        LinearLayout c = Ui.card(this);
+        c.addView(Ui.h2(this, "Логика приёма наличных"));
+        c.addView(Ui.muted(this, "Первая: вводите купюры и монеты, которые дал пассажир. "
+                + "Вторая: вводите сумму к оплате и сколько дали — программа считает сдачу "
+                + "и подсказывает, чем её выдать."));
+
+        final RadioGroup rg = new RadioGroup(this);
+        String[] names = {"По номиналам (как сейчас)",
+                "Со сдачей: сумма к оплате и подсказка выдачи"};
+        for (int i = 0; i < names.length; i++) {
+            RadioButton rb = new RadioButton(this);
+            rb.setId(8100 + i);
+            rb.setText(names[i]);
+            rb.setTextColor(Ui.textColor);
+            rb.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 16);
+            rg.addView(rb);
+            if (st.cashMode == i) rg.check(8100 + i);
+        }
+        if (rg.getCheckedRadioButtonId() == -1) rg.check(8100);
+        rg.setOnCheckedChangeListener((g, id) -> {
+            st.cashMode = id - 8100;
+            store.save();
+        });
+        c.addView(rg);
+        box.addView(c);
+    }
 
     private void currencies() {
         LinearLayout c = Ui.card(this);

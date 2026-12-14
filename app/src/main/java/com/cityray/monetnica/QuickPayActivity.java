@@ -11,7 +11,7 @@ import android.widget.RadioGroup;
 
 import java.util.List;
 
-/** Отдельное окно «оплата от пассажира»: открывается виджетом. */
+/** Приём оплаты из виджета: наличные отдельно, карта отдельно. */
 public class QuickPayActivity extends Activity {
 
     private Store store;
@@ -34,80 +34,91 @@ public class QuickPayActivity extends Activity {
 
     private void render() {
         box = Ui.screen(this, "Оплата от пассажира", -1);
+        Ui.imePadding(box);
 
         if (shift == null) {
-            box.addView(Ui.muted(this, "Смена не начата. Приход записывается внутрь смены, "
-                    + "чтобы он вошёл в доход."));
+            box.addView(Ui.muted(this, "Смена не начата. Приход записывается внутрь смены."));
             Button start = Ui.button(this, "Начать смену",
                     v -> startActivity(new Intent(this, ShiftStartActivity.class)));
             Ui.addButton(box, start);
             return;
         }
 
-        LinearLayout c = Ui.card(this);
-        c.addView(Ui.h2(this, "Сколько заплатил пассажир"));
+        LinearLayout cashCard = Ui.card(this);
+        cashCard.addView(Ui.h2(this, "Наличные"));
+        cashCard.addView(Ui.muted(this, store.settings.cashMode == 1
+                ? "Сумма к оплате и сдача: программа подскажет, чем выдать."
+                : "Ввод по купюрам и монетам, которые дал пассажир."));
+        Button cash = Ui.button(this, "Приём наличных", v -> openCash());
+        Ui.addButton(cashCard, cash);
+        box.addView(cashCard);
 
-        c.addView(Ui.muted(this, "Сумма, ₸"));
-        final EditText amount = Ui.number(this, "0");
-        c.addView(amount);
+        LinearLayout cardCard = Ui.card(this);
+        cardCard.addView(Ui.h2(this, "Карта"));
+        cardCard.addView(Ui.muted(this, "Куда пришли деньги и сколько."));
 
-        c.addView(Ui.muted(this, "Куда пришли деньги"));
-        final RadioGroup rg = new RadioGroup(this);
         final List<Card> cards = store.settings.enabledCards();
+        if (cards.isEmpty()) {
+            cardCard.addView(Ui.muted(this, "Карты не заданы в настройках."));
+            box.addView(cardCard);
+            return;
+        }
 
-        RadioButton cash = new RadioButton(this);
-        cash.setId(101);
-        cash.setText("Наличные");
-        cash.setTextColor(Ui.textColor);
-        cash.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 16);
-        rg.addView(cash);
+        cardCard.addView(Ui.muted(this, "Сумма, ₸"));
+        final EditText amount = Ui.number(this, "0");
+        cardCard.addView(amount);
 
+        final RadioGroup rg = new RadioGroup(this);
         for (int i = 0; i < cards.size(); i++) {
             RadioButton rb = new RadioButton(this);
-            rb.setId(200 + i);
-            rb.setText("Карта " + cards.get(i).name);
+            rb.setId(600 + i);
+            rb.setText(cards.get(i).name);
             rb.setTextColor(Ui.textColor);
             rb.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 16);
             rg.addView(rb);
         }
-        rg.check(101);
-        c.addView(rg);
-        c.addView(Ui.muted(this, "Для наличных с купюрами удобнее окно «Наличные» "
-                + "внутри смены: там вводится состав купюр и монет."));
-        box.addView(c);
+        rg.check(600);
+        cardCard.addView(rg);
 
-        Button save = Ui.button(this, "Записать", v -> save(amount, rg, cards));
-        Ui.addButton(box, save);
+        Button save = Ui.button(this, "Записать на карту", v -> saveCard(amount, rg, cards));
+        Ui.addButton(cardCard, save);
+        box.addView(cardCard);
 
         Button open = Ui.ghost(this, "Открыть программу",
                 v -> startActivity(new Intent(this, MainActivity.class)));
         Ui.addButton(box, open);
     }
 
-    private void save(EditText amount, RadioGroup rg, List<Card> cards) {
+    private void openCash() {
+        Intent i;
+        if (store.settings.cashMode == 1) {
+            i = new Intent(this, CashChangeActivity.class);
+        } else {
+            i = new Intent(this, CashActivity.class)
+                    .putExtra("shiftId", shift.id)
+                    .putExtra("mode", "income")
+                    .putExtra("part", "all");
+        }
+        startActivity(i);
+        finish();
+    }
+
+    private void saveCard(EditText amount, RadioGroup rg, List<Card> cards) {
         double sum = Fmt.parse(amount.getText().toString());
         if (sum <= 0) {
             Ui.toast(this, "Введите сумму");
             return;
         }
-        Payment p = new Payment();
-        p.at = System.currentTimeMillis();
-        p.amount = sum;
-
         int checked = rg.getCheckedRadioButtonId();
-        if (checked >= 200) {
-            int idx = checked - 200;
-            p.source = C.CARD;
-            p.cardId = idx < cards.size() ? cards.get(idx).id : "";
-        } else {
-            p.source = C.CASH;
-            p.currency = "KZT";
-        }
-
+        int idx = checked - 600;
+        Payment p = new Payment();
+        p.source = C.CARD;
+        p.cardId = idx >= 0 && idx < cards.size() ? cards.get(idx).id : "";
+        p.amount = sum;
+        p.at = System.currentTimeMillis();
         shift.addPayment(p);
         store.save();
         Widgets.refresh(this);
-
         Ui.toast(this, "Записано: " + Fmt.money(sum));
         finish();
     }

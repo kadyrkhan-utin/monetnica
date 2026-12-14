@@ -201,19 +201,6 @@ public class ShiftActivity extends Activity {
         addTile(row, "Заправка", Fmt.money(fuelSum), this::addFuelDialog);
         box.addView(row);
 
-        LinearLayout aggRow = new LinearLayout(this);
-        aggRow.setOrientation(LinearLayout.HORIZONTAL);
-        addTile(aggRow, st.aggName, Fmt.money(shift.aggGross), () ->
-                askAmount("Оплата от пассажиров за смену", "Сумма, ₸", shift.aggGross, sum -> {
-                    shift.aggGross = sum;
-                    touch();
-                }));
-        addTile(aggRow, "Начислено по заказам", Fmt.money(shift.aggNetFact), () ->
-                askAmount("Начислено по заказам (из приложения)", "Сумма, ₸", shift.aggNetFact, sum -> {
-                    shift.aggNetFact = sum;
-                    touch();
-                }));
-        box.addView(aggRow);
 
         LinearLayout end = Ui.card(this);
         end.addView(Ui.h2(this, "Завершение"));
@@ -463,6 +450,20 @@ public class ShiftActivity extends Activity {
             }
         }
         box.addView(c);
+    }
+
+    /** Приём наличных: по номиналам или со сдачей — как выбрано в настройках. */
+    private void openCash() {
+        Intent i;
+        if (store.settings.cashMode == 1) {
+            i = new Intent(this, CashChangeActivity.class);
+        } else {
+            i = new Intent(this, CashActivity.class)
+                    .putExtra("shiftId", shift.id)
+                    .putExtra("mode", "income")
+                    .putExtra("part", "all");
+        }
+        startActivity(i);
     }
 
     // ---------- пауза ----------
@@ -723,6 +724,12 @@ public class ShiftActivity extends Activity {
             rb.setTextColor(Ui.textColor);
             rg.addView(rb);
         }
+        RadioButton none = new RadioButton(this);
+        none.setId(3002);
+        none.setText("Не платил (только для расхода топлива)");
+        none.setTextColor(Ui.textColor);
+        rg.addView(none);
+
         rg.check(3000);
         v.addView(rg);
 
@@ -827,7 +834,10 @@ public class ShiftActivity extends Activity {
                     f.odometer = o > 0 ? o : shift.odoStart;
                     f.full = full.isChecked();
                     int checked = rg.getCheckedRadioButtonId();
-                    if (checked == 3001) {
+                    if (checked == 3002) {
+                        f.source = C.NONE;
+                        f.cardId = "";
+                    } else if (checked == 3001) {
                         f.source = C.AGG_BALANCE;
                         f.cardId = "";
                     } else if (checked >= 3100) {
@@ -842,16 +852,18 @@ public class ShiftActivity extends Activity {
                     store.fuel.add(f);
                     t.price = p;
 
-                    Expense e = new Expense();
-                    e.itemId = f.id;
-                    e.name = "Топливо: " + t.name;
-                    e.category = C.CAR;
-                    e.amount = f.amount;
-                    e.source = f.source;
-                    e.dependsOnDistance = true;
-                    e.system = true;
-                    e.at = f.at;
-                    shift.expenses.add(e);
+                    if (!C.NONE.equals(f.source)) {
+                        Expense e = new Expense();
+                        e.itemId = f.id;
+                        e.name = "Топливо: " + t.name;
+                        e.category = C.CAR;
+                        e.amount = f.amount;
+                        e.source = f.source;
+                        e.dependsOnDistance = true;
+                        e.system = true;
+                        e.at = f.at;
+                        shift.expenses.add(e);
+                    }
                     touch();
                 }).show();
     }
@@ -872,3 +884,4 @@ public class ShiftActivity extends Activity {
         return best;
     }
 }
+

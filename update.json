@@ -1,8 +1,8 @@
 {
-  "versionCode": 30,
-  "versionName": "0.29",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.29.apk",
-  "sha256": "75e7ba38c19afcbdef29327a9e9a8ad106ac4cfbfcf87c5e5d9e4f410224972c",
-  "notes": "Кнопки добавления на главной, итоги смены в журнале, касса с суммами и прокруткой",
-  "sizeBytes": 188949
+  "versionCode": 31,
+  "versionName": "0.30",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.30.apk",
+  "sha256": "641ca06f324fb91aabd1cbc0bc604cd8704a7d54f537f5d35769e934150fd0f5",
+  "notes": "Касса со сдачей, плитки на главной, журнал расходов по сменам, заправка без оплаты",
+  "sizeBytes": 192177
 }

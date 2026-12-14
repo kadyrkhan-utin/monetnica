@@ -71,6 +71,7 @@ public class MainActivity extends Activity {
         box = Ui.screen(this, "Монетница", Ui.TAB_HOME, "v" + Updater.currentName(this));
         updateCard();
         header();
+        quickDataRow();
         actionsRow();
         if (store.settings.showMainShift) activeShiftCard();
         else compactShiftCard();
@@ -272,6 +273,102 @@ public class MainActivity extends Activity {
 
     /** QR для оплаты и WhatsApp сообщества — по центру главной. Можно скрыть в настройках. */
     /** QR для оплаты — по центру главной. Можно скрыть в настройках. */
+    /** Плитки как на вкладке «Смена»: наличные, каждая карта, расходы, заправка. */
+    private void quickDataRow() {
+        final Shift active = store.activeShift();
+        if (active == null) return;
+        Settings st = store.settings;
+        Calc.Result r = Calc.shift(active, st);
+
+        double fuel = 0;
+        for (FuelEntry f : store.fuelForShift(active.id)) fuel += f.amount;
+
+        ArrayList<LinearLayout> tiles = new ArrayList<>();
+        tiles.add(dataTile("Наличные", Fmt.money(r.incomeCash), v -> openCash()));
+        for (final Card card : st.enabledCards()) {
+            tiles.add(dataTile(card.name, Fmt.money(active.cardIncomeFor(card.id)),
+                    v -> askAmount("Поступление на " + card.name, sum -> {
+                        Payment p = new Payment();
+                        p.source = C.CARD;
+                        p.cardId = card.id;
+                        p.amount = sum;
+                        active.addPayment(p);
+                        store.save();
+                        Widgets.refresh(this);
+                        render();
+                    })));
+        }
+        tiles.add(dataTile("Расходы", Fmt.money(r.expensesOther),
+                v -> startActivity(new Intent(this, QuickExpenseActivity.class))));
+        tiles.add(dataTile("Заправка", Fmt.money(fuel),
+                v -> startActivity(new Intent(this, QuickFuelActivity.class))));
+
+        for (int i = 0; i < tiles.size(); i += 2) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            lp.rightMargin = Ui.dp(this, 10);
+            row.addView(tiles.get(i), lp);
+            if (i + 1 < tiles.size()) {
+                row.addView(tiles.get(i + 1), new LinearLayout.LayoutParams(0,
+                        LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            } else {
+                LinearLayout stub = new LinearLayout(this);
+                row.addView(stub, new LinearLayout.LayoutParams(0,
+                        LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            }
+            box.addView(row);
+        }
+    }
+
+    private LinearLayout dataTile(String title, String sum, android.view.View.OnClickListener action) {
+        LinearLayout t = new LinearLayout(this);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.setPadding(Ui.pad(this), Ui.dp(this, 14), Ui.pad(this), Ui.dp(this, 14));
+        t.setBackground(Ui.rounded(Ui.cardBg, Ui.strokeColor, 16, this));
+        t.setMinimumHeight(Ui.dp(this, Ui.car ? 110 : 84));
+        t.addView(Ui.h2(this, title));
+        if (store.settings.showMainAmounts && sum != null && !sum.isEmpty()) {
+            t.addView(Ui.muted(this, sum));
+        }
+        t.setOnClickListener(action);
+        return t;
+    }
+
+    private void askAmount(String title, final AmountDone done) {
+        final android.widget.EditText e = Ui.number(this, "сумма, ₸");
+        Ui.dialog(this).setTitle(title).setView(e)
+                .setNegativeButton("Отмена", null)
+                .setPositiveButton("Записать", (d, w) -> {
+                    double v = Fmt.parse(e.getText().toString());
+                    if (v <= 0) return;
+                    done.ok(v);
+                }).show();
+    }
+
+    private interface AmountDone {
+        void ok(double v);
+    }
+
+    private void openCash() {
+        Shift active = store.activeShift();
+        if (active == null) {
+            startActivity(new Intent(this, ShiftStartActivity.class));
+            return;
+        }
+        Intent i;
+        if (store.settings.cashMode == 1) {
+            i = new Intent(this, CashChangeActivity.class);
+        } else {
+            i = new Intent(this, CashActivity.class)
+                    .putExtra("shiftId", active.id)
+                    .putExtra("mode", "income")
+                    .putExtra("part", "all");
+        }
+        startActivity(i);
+    }
+
     /**
      * Один ряд на главной: QR и иконки сообщества вместе, по центру.
      * Раньше QR стоял отдельной строкой и выглядел оторванным.
