@@ -227,12 +227,17 @@ public class CashActivity extends Activity {
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(0, Ui.dp(this, 4), 0, 0);
 
-            // Номинал и сумма в одной строке: во второй колонке иначе не помещается.
+            // Номинал сверху, его сумма снизу — в узкой колонке ничего не обрезается.
+            LinearLayout info = new LinearLayout(this);
+            info.setOrientation(LinearLayout.VERTICAL);
             TextView name = Ui.body(this, Fmt.num(d));
             name.setTypeface(name.getTypeface(), android.graphics.Typeface.BOLD);
             name.setSingleLine(true);
-            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            row.addView(name, new LinearLayout.LayoutParams(0,
+            info.addView(name);
+            TextView sum = Ui.muted(this, "");
+            sum.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 14 : 11);
+            info.addView(sum);
+            row.addView(info, new LinearLayout.LayoutParams(0,
                     LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
             final EditText count = Ui.number(this, "0");
@@ -259,7 +264,7 @@ public class CashActivity extends Activity {
             });
 
             fields.put(d, count);
-            sums.put(d, name);
+            sums.put(d, sum);
             col.addView(row);
         }
         return col;
@@ -324,22 +329,6 @@ public class CashActivity extends Activity {
         }
     }
 
-    /** «20 000 · 60 000»: номинал жирным, накопленная сумма рядом мелким. */
-    private CharSequence label(int denom, long sum) {
-        android.text.SpannableStringBuilder sb =
-                new android.text.SpannableStringBuilder(Fmt.num(denom));
-        sb.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD),
-                0, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        if (sum > 0) {
-            int start = sb.length();
-            sb.append("  ").append(Fmt.num(sum));
-            sb.setSpan(new android.text.style.ForegroundColorSpan(Ui.mutedColor),
-                    start, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            sb.setSpan(new android.text.style.RelativeSizeSpan(0.8f),
-                    start, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        }
-        return sb;
-    }
 
     private void recalc() {
         long total = 0;
