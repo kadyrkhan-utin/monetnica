@@ -1,8 +1,8 @@
 {
-  "versionCode": 36,
-  "versionName": "0.35",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.35.apk",
-  "sha256": "97281c7d2a6625bc53699dd35618f2d504c1e0cf629499c8e7bcfca87fe402aa",
-  "notes": "Отступ между кнопками на главной и настройка скрытия сумм",
-  "sizeBytes": 192261
+  "versionCode": 37,
+  "versionName": "0.36",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.36.apk",
+  "sha256": "70d00b48ed92ff837d9376c70e053f265c29b383f92439bc278f5a9ffe1c1a4b",
+  "notes": "Порядок блоков главной: перестановка стрелками в настройках",
+  "sizeBytes": 193789
 }

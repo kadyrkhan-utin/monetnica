@@ -147,6 +147,11 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".MainOrderActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
+
+        <activity
             android:name=".QrSettingsActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode"

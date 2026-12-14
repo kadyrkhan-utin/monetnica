@@ -71,14 +71,24 @@ public class MainActivity extends Activity {
         box = Ui.screen(this, "Монетница", Ui.TAB_HOME, "v" + Updater.currentName(this));
         updateCard();
         header();
-        quickDataRow();
-        actionsRow();
-        if (store.settings.showMainShift) activeShiftCard();
-        else compactShiftCard();
-        if (store.settings.showMainTotals) totalsCard();
+        for (String id : store.settings.mainOrder) drawBlock(id);
         if (!checkStarted) {
             checkStarted = true;
             checkUpdates(false);
+        }
+    }
+
+    /** Один блок главной по его id — порядок задаётся в настройках. */
+    private void drawBlock(String id) {
+        if ("tiles".equals(id)) {
+            quickDataRow();
+        } else if ("qr".equals(id)) {
+            actionsRow();
+        } else if ("shift".equals(id)) {
+            if (store.settings.showMainShift) activeShiftCard();
+            else compactShiftCard();
+        } else if ("totals".equals(id)) {
+            if (store.settings.showMainTotals) totalsCard();
         }
     }
 

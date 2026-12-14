@@ -69,6 +69,16 @@ final class Store {
         }
     }
 
+    /** Порядок блоков главной по умолчанию. */
+    static java.util.ArrayList<String> defaultMainOrder() {
+        java.util.ArrayList<String> list = new java.util.ArrayList<>();
+        list.add("tiles");
+        list.add("qr");
+        list.add("shift");
+        list.add("totals");
+        return list;
+    }
+
     void save() {
         try {
             String json = toJson().toString(2);
@@ -177,6 +187,7 @@ final class Store {
 
     static Settings defaults() {
         Settings s = new Settings();
+        s.mainOrder = defaultMainOrder();
 
         // Купюры: 200 тенге — монета, поэтому её здесь нет.
         s.notes.add(20000);
@@ -357,6 +368,9 @@ final class Store {
         o.put("showMainWhatsapp", s.showMainWhatsapp);
         o.put("showMainTotals", s.showMainTotals);
         o.put("showMainAmounts", s.showMainAmounts);
+        JSONArray order = new JSONArray();
+        for (String id : s.mainOrder) order.put(id);
+        o.put("mainOrder", order);
         o.put("qrPhone", s.qrPhone);
         o.put("qrShow", s.qrShow);
         o.put("cashMode", s.cashMode);
@@ -496,6 +510,21 @@ final class Store {
         s.showMainWhatsapp = o.optBoolean("showMainWhatsapp", true);
         s.showMainTotals = o.optBoolean("showMainTotals", true);
         s.showMainAmounts = o.optBoolean("showMainAmounts", true);
+        s.mainOrder = new ArrayList<>();
+        JSONArray order = o.optJSONArray("mainOrder");
+        if (order != null) {
+            for (int i = 0; i < order.length(); i++) {
+                String id = order.optString(i, "");
+                if (id != null && !id.isEmpty() && !s.mainOrder.contains(id)) s.mainOrder.add(id);
+            }
+        }
+        for (String id : defaultMainOrder()) {
+            if (!s.mainOrder.contains(id)) s.mainOrder.add(id);
+        }
+        // Лишние неизвестные id убираем: они от другой версии.
+        for (int i = s.mainOrder.size() - 1; i >= 0; i--) {
+            if (!defaultMainOrder().contains(s.mainOrder.get(i))) s.mainOrder.remove(i);
+        }
         s.qrPhone = o.optString("qrPhone", "");
         s.qrShow = o.optInt("qrShow", 2);
         s.cashMode = o.optInt("cashMode", 0);

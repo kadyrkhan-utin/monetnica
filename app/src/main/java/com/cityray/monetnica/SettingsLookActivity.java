@@ -106,6 +106,10 @@ public class SettingsLookActivity extends Activity {
             store.save();
         });
         qr.addView(showAmounts);
+
+        Button order = Ui.ghost(this, "Порядок блоков",
+                v -> startActivity(new android.content.Intent(this, MainOrderActivity.class)));
+        Ui.addButton(qr, order);
         box.addView(qr);
 
         LinearLayout screenCard = Ui.card(this);

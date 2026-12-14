@@ -418,6 +418,8 @@ class Settings {
     boolean showMainWhatsapp = true; // показывать соцсети на главной
     boolean showMainTotals = true;   // показывать блок «Итоги» на главной
     boolean showMainAmounts = true;  // показывать суммы на кнопках добавления
+    /** Порядок блоков главной: tiles, qr, shift, totals. */
+    ArrayList<String> mainOrder = new ArrayList<>();
     String qrPhone = "";             // номер для экрана QR, только цифры
     int qrShow = 2;                  // 0 — только QR, 1 — только номер, 2 — QR и номер
     int cashMode = 0;                // 0 — ввод по номиналам, 1 — расчёт со сдачей
