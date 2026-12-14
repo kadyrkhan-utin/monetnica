@@ -669,6 +669,33 @@ git commit -m "release: 0.9"
 git push
 ```
 
+### Автоматическая сборка в GitHub Actions
+
+Файл `.github/workflows/android-release.yml` запускается при каждом push в `main`.
+Он собирает release APK на Ubuntu (JDK 17, Android SDK 35, Gradle 8.9) и:
+
+- если `versionCode` в `app/build.gradle` больше, чем в `update.json`, подписывает APK,
+  кладёт его в `apk/` и обновляет `update.json` и сам коммитит это в `main`;
+- если `versionCode` не увеличен, только проверяет компиляцию и ничего не публикует.
+
+Для подписи в GitHub → Settings → Secrets and variables → Actions должны быть заданы
+четыре секрета репозитория (их значения лежат в `keystore.properties` на ноутбуке):
+
+| Секрет | Что это |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | файл `.jks` в base64 |
+| `ANDROID_KEYSTORE_PASSWORD` | `storePassword` |
+| `ANDROID_KEY_ALIAS` | `keyAlias` |
+| `ANDROID_KEY_PASSWORD` | `keyPassword` |
+
+Сам `.jks` и `keystore.properties` в репозиторий не попадают: они остаются в GitHub Secrets
+и удаляются с раннера после сборки. Без секретов собирается неподписанный APK, и публикация
+не выполняется — это позволяет проверить компиляцию до настройки подписи.
+
+Порядок выпуска: поднять `versionCode` и `versionName` в `app/build.gradle`, сделать commit и
+push в `main`. Через несколько минут в GitHub → Actions появится результат, а новая версия —
+в `apk/` и `update.json`.
+
 ## Проверка расчётов без телефона
 
 ```powershell
