@@ -97,7 +97,7 @@ public class SettingsLookActivity extends Activity {
         qr.addView(showTotals);
 
         final CheckBox showAmounts = new CheckBox(this);
-        showAmounts.setText("Показывать суммы на кнопках");
+        showAmounts.setText("Показывать суммы на кнопках прихода и расхода");
         showAmounts.setTextColor(Ui.textColor);
         showAmounts.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 16);
         showAmounts.setChecked(store.settings.showMainAmounts);

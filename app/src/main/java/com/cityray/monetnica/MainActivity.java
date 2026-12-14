@@ -318,7 +318,10 @@ public class MainActivity extends Activity {
                 row.addView(stub, new LinearLayout.LayoutParams(0,
                         LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
             }
-            box.addView(row);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            rlp.bottomMargin = Ui.dp(this, 10);
+            box.addView(row, rlp);
         }
     }
 
