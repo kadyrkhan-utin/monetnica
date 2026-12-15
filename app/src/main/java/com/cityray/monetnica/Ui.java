@@ -20,6 +20,7 @@ import android.view.Window;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -199,11 +200,17 @@ final class Ui {
     }
 
     static LinearLayout screen(Activity a, String title, int tab, String right) {
+        return screen(a, title, tab, right, null);
+    }
+
+    /** screen + необязательная кнопка-шестерёнка перед кнопкой справки. */
+    static LinearLayout screen(Activity a, String title, int tab, String right,
+                               View.OnClickListener homeSettings) {
         LinearLayout root = new LinearLayout(a);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(bg);
 
-        if (title != null) root.addView(topBar(a, title, tab < 0, right));
+        if (title != null) root.addView(topBar(a, title, tab < 0, right, homeSettings));
 
         ScrollView sv = new ScrollView(a);
         sv.setFillViewport(true);
@@ -222,7 +229,8 @@ final class Ui {
         return box;
     }
 
-    private static View topBar(Activity a, String title, boolean back, String right) {
+    private static View topBar(Activity a, String title, boolean back, String right,
+                               View.OnClickListener homeSettings) {
         LinearLayout bar = new LinearLayout(a);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -253,6 +261,22 @@ final class Ui {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         tlp.leftMargin = dp(a, 8);
         bar.addView(t, tlp);
+
+        // Шестерёнка настроек главной — только там, где её передал экран.
+        if (homeSettings != null) {
+            ImageView gear = new ImageView(a);
+            gear.setImageResource(R.drawable.ic_tab_settings);
+            gear.setColorFilter(onAccent);
+            gear.setContentDescription("Настройки главной");
+            gear.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            gear.setPadding(dp(a, 6), dp(a, 6), dp(a, 6), dp(a, 6));
+            gear.setBackground(rounded(accentColor, 0, 40, a));
+            gear.setOnClickListener(homeSettings);
+            LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(
+                    dp(a, car ? 44 : 32), dp(a, car ? 44 : 32));
+            glp.rightMargin = dp(a, 8);
+            bar.addView(gear, glp);
+        }
 
         // Кнопка «i» — инструкция, одинаковая на всех вкладках.
         if (!back) {

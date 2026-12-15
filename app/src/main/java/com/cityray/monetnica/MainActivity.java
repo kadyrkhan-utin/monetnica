@@ -1,12 +1,15 @@
 package com.cityray.monetnica;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
@@ -20,6 +23,7 @@ public class MainActivity extends Activity {
     private int periodMode = 0;
     private Updater.Info update;
     private boolean checkStarted = false;
+    private AlertDialog homeSettingsDialog;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -68,7 +72,10 @@ public class MainActivity extends Activity {
     }
 
     private void render() {
-        box = Ui.screen(this, "Монетница", Ui.TAB_HOME, "v" + Updater.currentName(this));
+        View.OnClickListener gear = null;
+        if (!orderMode) gear = v -> showHomeSettings();
+        box = Ui.screen(this, "Монетница", Ui.TAB_HOME,
+                "v" + Updater.currentName(this), gear);
         updateCard();
         header();
         if (orderMode) {
@@ -309,14 +316,75 @@ public class MainActivity extends Activity {
     private void header() {
         LinearLayout c = Ui.card(this);
         c.addView(Ui.muted(this, "10kz — Профсоюз Водителей Такси"));
-        if (!orderMode) {
-            Button edit = Ui.ghost(this, "Изменить порядок блоков", v -> {
-                orderMode = true;
-                render();
-            });
-            Ui.addButton(c, edit);
-        }
         box.addView(c);
+    }
+
+    /** Шестерёнка в шапке: порядок блоков и те же настройки, что в «Настройки → Главная страница». */
+    private void showHomeSettings() {
+        if (homeSettingsDialog != null && homeSettingsDialog.isShowing()) return;
+
+        final LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(Ui.dp(this, 20), Ui.dp(this, 8), Ui.dp(this, 20), Ui.dp(this, 8));
+
+        Button order = Ui.ghost(this, "Изменить порядок блоков", v -> {
+            if (homeSettingsDialog != null) homeSettingsDialog.dismiss();
+            orderMode = true;
+            render();
+        });
+        Ui.addButton(content, order);
+        content.addView(Ui.divider(this));
+
+        final Settings st = store.settings;
+        CheckBox shift = homeCheck("Показывать блок «Смена идёт»", st.showMainShift);
+        shift.setOnCheckedChangeListener((b, v) -> { st.showMainShift = v; store.save(); render(); });
+        content.addView(shift);
+
+        CheckBox qr = homeCheck("Показывать кнопку QR", st.showMainQr);
+        qr.setOnCheckedChangeListener((b, v) -> { st.showMainQr = v; store.save(); render(); });
+        content.addView(qr);
+
+        CheckBox social = homeCheck("Показывать соцсети", st.showMainWhatsapp);
+        social.setOnCheckedChangeListener((b, v) -> { st.showMainWhatsapp = v; store.save(); render(); });
+        content.addView(social);
+
+        CheckBox totals = homeCheck("Показывать блок «Итоги»", st.showMainTotals);
+        totals.setOnCheckedChangeListener((b, v) -> { st.showMainTotals = v; store.save(); render(); });
+        content.addView(totals);
+
+        CheckBox amounts = homeCheck("Показывать суммы на кнопках прихода и расхода", st.showMainAmounts);
+        amounts.setOnCheckedChangeListener((b, v) -> { st.showMainAmounts = v; store.save(); render(); });
+        content.addView(amounts);
+
+        content.addView(Ui.divider(this));
+        CheckBox full = homeCheck("На весь экран, в скруглённые углы", st.fullscreenEdges);
+        full.setOnCheckedChangeListener((b, v) -> {
+            st.fullscreenEdges = v;
+            store.save();
+            if (homeSettingsDialog != null) homeSettingsDialog.dismiss();
+            recreate();
+        });
+        content.addView(full);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(content);
+
+        homeSettingsDialog = Ui.dialog(this)
+                .setTitle("Настройки главной")
+                .setView(scroll)
+                .setNegativeButton("Готово", null)
+                .create();
+        homeSettingsDialog.setOnDismissListener(d -> homeSettingsDialog = null);
+        homeSettingsDialog.show();
+    }
+
+    private CheckBox homeCheck(String text, boolean checked) {
+        CheckBox cb = new CheckBox(this);
+        cb.setText(text);
+        cb.setTextColor(Ui.textColor);
+        cb.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 16);
+        cb.setChecked(checked);
+        return cb;
     }
 
     private void openLink(Link l) {
