@@ -6,6 +6,8 @@
 
 Исходники: <https://github.com/kadyrkhan-utin/monetnica> — публичный репозиторий, ветка `main`.
 
+Подготовка ГУ к разработке таких приложений (DSHBox, code-server, Git, GitHub Actions и подпись APK): [docs/head-unit-development.md](docs/head-unit-development.md).
+
 ## Что нового в 0.38
 
 | Что | Как работает |
