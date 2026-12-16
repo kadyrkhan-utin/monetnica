@@ -369,9 +369,13 @@ final class Ui {
                 TextView label = new TextView(a);
                 label.setText(names[i]);
                 label.setGravity(Gravity.CENTER);
-                label.setTextSize(TypedValue.COMPLEX_UNIT_SP, text(11, 18));
+                // SP-размер: масштаб уже применён через scaledDensity в applyTheme.
+                // Не умножаем ещё раз, иначе подписи растут быстрее иконок.
+                label.setTextSize(TypedValue.COMPLEX_UNIT_SP, car ? 18 : 11);
                 label.setTextColor(idx == active ? accentColor : mutedColor);
-                label.setPadding(0, dp(a, 2), 0, dp(a, 4));
+                // На ГУ нижняя системная полоска перекрывает край панели:
+                // оставляем запас, чтобы подписи не упирались в неё.
+                label.setPadding(0, dp(a, 2), 0, dp(a, car ? 24 : 4));
                 LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 llp.gravity = Gravity.CENTER_HORIZONTAL;
