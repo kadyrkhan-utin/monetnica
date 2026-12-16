@@ -1,8 +1,8 @@
 {
-  "versionCode": 48,
-  "versionName": "0.47",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.47.apk",
-  "sha256": "3342ca41622e7c3d6d5ab38077e7f7dd0258f7fb96e52b36f187c52deda9dfd5",
-  "notes": "0.47 — кнопки журналов убраны с главной, журналы в один столбец на вкладке",
-  "sizeBytes": 202545
+  "versionCode": 49,
+  "versionName": "0.48",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.48.apk",
+  "sha256": "e0cb6300e60238f1f512588f1dd86411f74a429a5129f9b36f4bbb0831f07232",
+  "notes": "0.48 — подписи нижнего меню растут вместе с иконками",
+  "sizeBytes": 202517
 }
