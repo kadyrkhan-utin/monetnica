@@ -3,12 +3,11 @@ package com.cityray.monetnica;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Журналы — плитками: смены, доходы, расходы, заправки. */
+/** Журналы — кнопками в один столбец: смены, доходы, расходы, заправки. */
 public class JournalsActivity extends Activity {
 
     private LinearLayout box;
@@ -27,41 +26,28 @@ public class JournalsActivity extends Activity {
 
     private void render() {
         box = Ui.screen(this, "Журналы", Ui.TAB_FUEL);
-        row(tile("Журнал смен", "номера, время, прибыль", ShiftLogActivity.class),
-                tile("Доходы", "оплата и переводы", IncomeJournalActivity.class));
-        row(tile("Расходы", "все траты за смены", ExpenseJournalActivity.class),
-                tile("Заправки", "литры, цена, расход", FuelActivity.class));
+        tile("Журнал смен", "номера, время, прибыль", ShiftLogActivity.class);
+        tile("Доходы", "оплата и переводы", IncomeJournalActivity.class);
+        tile("Расходы", "все траты за смены", ExpenseJournalActivity.class);
+        tile("Заправки", "литры, цена, расход", FuelActivity.class);
     }
 
-    private void row(LinearLayout a, LinearLayout b) {
-        LinearLayout r = new LinearLayout(this);
-        r.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        lp.rightMargin = Ui.dp(this, 12);
-        r.addView(a, lp);
-        r.addView(b, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rl.bottomMargin = Ui.dp(this, 12);
-        r.setLayoutParams(rl);
-        box.addView(r);
-    }
-
-    private LinearLayout tile(String title, String subtitle, final Class<?> target) {
+    private void tile(String title, String subtitle, final Class<?> target) {
         LinearLayout t = new LinearLayout(this);
         t.setOrientation(LinearLayout.VERTICAL);
-        t.setGravity(Gravity.CENTER_VERTICAL);
-        t.setPadding(Ui.pad(this), Ui.dp(this, 18), Ui.pad(this), Ui.dp(this, 18));
-        t.setBackground(Ui.rounded(Ui.cardBg, 0, Design.R_TILE, this));
-        t.setMinimumHeight(Ui.car ? Ui.dp(this, 140) : Ui.dp(this, 104));
+        t.setPadding(Ui.pad(this), Ui.dp(this, 14), Ui.pad(this), Ui.dp(this, 14));
+        t.setBackground(Ui.rounded(Ui.cardBg, Ui.strokeColor, Design.R_TILE, this));
+        t.setMinimumHeight(Ui.tap(this));
 
         t.addView(Ui.h2(this, title));
         TextView s = Ui.muted(this, subtitle);
         s.setPadding(0, Ui.dp(this, 4), 0, 0);
         t.addView(s);
         t.setOnClickListener(v -> startActivity(new Intent(this, target)));
-        return t;
+
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = Ui.dp(this, 12);
+        box.addView(t, lp);
     }
 }

@@ -22,8 +22,8 @@ android {
         // (документация Google: warning-dev-guidance). На Android 11 (ГУ) это ничего не меняет:
         // targetSdk влияет только на новые системы.
         targetSdk 35
-        versionCode 47
-        versionName '0.46'
+        versionCode 48
+        versionName '0.47'
     }
 
     signingConfigs {

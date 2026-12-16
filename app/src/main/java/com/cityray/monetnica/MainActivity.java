@@ -470,7 +470,7 @@ public class MainActivity extends Activity {
         Settings st = store.settings;
         Calc.Result r = active == null ? null : Calc.shift(active, st);
 
-        // Одной колонкой и одним стилем: смена, оплата, расходы, заправка, журналы.
+        // Одной колонкой и одним стилем: смена, оплата, расходы, заправка.
         shiftTile(active);
 
         if (active != null) {
@@ -485,15 +485,6 @@ public class MainActivity extends Activity {
         }
         addMainTile("Заправка", active == null ? null : Fmt.money(fuel),
                 v -> startActivity(new Intent(this, QuickFuelActivity.class)));
-
-        addMainTile("Журнал смен", null,
-                v -> startActivity(new Intent(this, ShiftLogActivity.class)));
-        addMainTile("Журнал доходов", null,
-                v -> startActivity(new Intent(this, IncomeJournalActivity.class)));
-        addMainTile("Журнал расходов", null,
-                v -> startActivity(new Intent(this, ExpenseJournalActivity.class)));
-        addMainTile("Журнал заправок", null,
-                v -> startActivity(new Intent(this, FuelActivity.class)));
     }
 
     /** Плитка главной: один стиль для всех кнопок, во всю ширину, друг под другом. */
