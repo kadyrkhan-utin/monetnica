@@ -311,6 +311,14 @@ public class FuelActivity extends Activity {
                             }
                         }
                         s.updatedAt = System.currentTimeMillis();
+                    } else {
+                        // Заправка вне смены: её расход лежит в общем списке.
+                        for (Expense e : store.expenses) {
+                            if (e.system && f.id.equals(e.itemId)) {
+                                e.amount = f.amount;
+                                e.source = f.source;
+                            }
+                        }
                     }
                     store.save();
                     render();
@@ -335,6 +343,11 @@ public class FuelActivity extends Activity {
                 if (e.system && f.id.equals(e.itemId)) s.expenses.remove(i);
             }
             s.updatedAt = System.currentTimeMillis();
+        } else {
+            for (int i = store.expenses.size() - 1; i >= 0; i--) {
+                Expense e = store.expenses.get(i);
+                if (e.system && f.id.equals(e.itemId)) store.expenses.remove(i);
+            }
         }
         store.save();
         render();

@@ -218,7 +218,6 @@ public class MainActivity extends Activity {
             actionsRow();
         } else if ("shift".equals(id)) {
             if (store.settings.showMainShift) activeShiftCard();
-            else compactShiftCard();
         } else if ("totals".equals(id)) {
             if (store.settings.showMainTotals) totalsCard();
         }
@@ -421,25 +420,13 @@ public class MainActivity extends Activity {
             Shift draft = store.draftShift();
             if (draft != null) {
                 c.addView(Ui.h2(this, "Начало смены не закончено"));
-                c.addView(Ui.muted(this, "Вы остановились на шаге мастера. Введённое сохранено."));
-                Button cont = Ui.button(this, "Продолжить начало смены",
-                        v -> startActivity(new Intent(this, ShiftStartActivity.class)));
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-                lp.topMargin = Ui.dp(this, 12);
-                c.addView(cont, lp);
+                c.addView(Ui.muted(this, "Вы остановились на шаге мастера. Введённое сохранено — "
+                        + "продолжите кнопкой «Начать смену»."));
                 box.addView(c);
                 return;
             }
             c.addView(Ui.h2(this, "Смена не начата"));
             c.addView(Ui.muted(this, "Одометр и наличные на руках — и можно работать."));
-            Button start = Ui.button(this, "Начать смену", v -> {
-                startActivity(new Intent(this, ShiftStartActivity.class));
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = Ui.dp(this, 12);
-            c.addView(start, lp);
             box.addView(c);
             return;
         }
@@ -469,15 +456,6 @@ public class MainActivity extends Activity {
         if (!any) c.addView(Ui.muted(this, "По картам пока пусто."));
         c.addView(Ui.row(this, "Оплачено наличными", Fmt.money(r.cashIncomeKzt)));
 
-        Button cont = Ui.button(this, "Продолжить смену", v -> {
-            Intent i = new Intent(this, ShiftActivity.class);
-            i.putExtra("shiftId", active.id);
-            startActivity(i);
-        });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = Ui.dp(this, 12);
-        c.addView(cont, lp);
         box.addView(c);
     }
 
@@ -492,41 +470,146 @@ public class MainActivity extends Activity {
         Settings st = store.settings;
         Calc.Result r = active == null ? null : Calc.shift(active, st);
 
+        // Одной колонкой и одним стилем: смена, оплата, расходы, заправка, журналы.
+        shiftTile(active);
+
+        if (active != null) {
+            addMainTile("Оплата от пассажира", Fmt.money(r.incomeByRecords),
+                    v -> startActivity(new Intent(this, PayActivity.class)));
+        }
+        addMainTile("Расходы", active == null ? null : Fmt.money(r.expensesOther),
+                v -> startActivity(new Intent(this, QuickExpenseActivity.class)));
         double fuel = 0;
         if (active != null) {
             for (FuelEntry f : store.fuelForShift(active.id)) fuel += f.amount;
         }
+        addMainTile("Заправка", active == null ? null : Fmt.money(fuel),
+                v -> startActivity(new Intent(this, QuickFuelActivity.class)));
 
-        ArrayList<LinearLayout> tiles = new ArrayList<>();
-        if (active != null) {
-            tiles.add(dataTile("Оплата от пассажира", Fmt.money(r.incomeByRecords),
-                    v -> startActivity(new Intent(this, PayActivity.class))));
-        }
-        tiles.add(dataTile("Расходы", active == null ? null : Fmt.money(r.expensesOther),
-                v -> startActivity(new Intent(this, QuickExpenseActivity.class))));
-        tiles.add(dataTile("Заправка", active == null ? null : Fmt.money(fuel),
-                v -> startActivity(new Intent(this, QuickFuelActivity.class))));
+        addMainTile("Журнал смен", null,
+                v -> startActivity(new Intent(this, ShiftLogActivity.class)));
+        addMainTile("Журнал доходов", null,
+                v -> startActivity(new Intent(this, IncomeJournalActivity.class)));
+        addMainTile("Журнал расходов", null,
+                v -> startActivity(new Intent(this, ExpenseJournalActivity.class)));
+        addMainTile("Журнал заправок", null,
+                v -> startActivity(new Intent(this, FuelActivity.class)));
+    }
 
-        for (int i = 0; i < tiles.size(); i += 2) {
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
-                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-            lp.rightMargin = Ui.dp(this, 12);
-            row.addView(tiles.get(i), lp);
-            if (i + 1 < tiles.size()) {
-                row.addView(tiles.get(i + 1), new LinearLayout.LayoutParams(0,
-                        LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-            } else {
-                LinearLayout stub = new LinearLayout(this);
-                row.addView(stub, new LinearLayout.LayoutParams(0,
-                        LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-            }
-            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            rlp.bottomMargin = Ui.dp(this, 12);
-            box.addView(row, rlp);
+    /** Плитка главной: один стиль для всех кнопок, во всю ширину, друг под другом. */
+    private LinearLayout mainTile(String title) {
+        LinearLayout t = new LinearLayout(this);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.setPadding(Ui.pad(this), Ui.dp(this, 14), Ui.pad(this), Ui.dp(this, 14));
+        t.setBackground(Ui.rounded(Ui.cardBg, Ui.strokeColor, Design.R_TILE, this));
+        t.setMinimumHeight(Ui.tap(this));
+        t.addView(Ui.h2(this, title));
+        return t;
+    }
+
+    private void addMainTile(String title, String sum, android.view.View.OnClickListener action) {
+        LinearLayout t = mainTile(title);
+        if (store.settings.showMainAmounts && sum != null && !sum.isEmpty()) {
+            t.addView(Ui.muted(this, sum));
         }
+        t.setOnClickListener(action);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = Ui.dp(this, 12);
+        box.addView(t, lp);
+    }
+
+    /** Кнопка смены на главной: начать → приостановить → «Смена приостановлена». */
+    private void shiftTile(final Shift active) {
+        if (active == null) {
+            addMainTile("Начать смену", null,
+                    v -> startActivity(new Intent(this, ShiftStartActivity.class)));
+            return;
+        }
+        if (!active.paused) {
+            addMainTile("Приостановить смену", null, v -> pauseShift(active));
+            return;
+        }
+        final LinearLayout t = mainTile("Смена приостановлена");
+        Pause p = active.pauses.isEmpty() ? null : active.pauses.get(active.pauses.size() - 1);
+        if (p != null) {
+            t.addView(Ui.muted(this, "с " + Fmt.dateTime(p.fromAt)));
+            t.addView(Ui.muted(this, "одометр: " + Fmt.num1(p.fromOdo)));
+        }
+        t.setOnClickListener(v -> pausedShiftDialog(active));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = Ui.dp(this, 12);
+        box.addView(t, lp);
+    }
+
+    /** «Приостановить смену»: ввод одометра и пауза. */
+    private void pauseShift(final Shift active) {
+        final android.widget.EditText odo = Ui.number(this, "одометр, км");
+        double known = active.pauses.isEmpty() ? active.odoStart
+                : active.pauses.get(active.pauses.size() - 1).fromOdo;
+        if (known > 0) odo.setText(Fmt.num1(known));
+        Ui.dialog(this).setTitle("Приостановить смену").setView(odo)
+                .setNegativeButton("Отмена", null)
+                .setPositiveButton("Приостановить", (d, w) -> {
+                    double v = Fmt.parse(odo.getText().toString());
+                    if (v <= 0) {
+                        Ui.toast(this, "Введите одометр");
+                        return;
+                    }
+                    if (v < active.odoStart) {
+                        Ui.toast(this, "Одометр меньше, чем в начале смены");
+                        return;
+                    }
+                    Pause p = new Pause();
+                    p.fromAt = System.currentTimeMillis();
+                    p.fromOdo = v;
+                    active.pauses.add(p);
+                    active.paused = true;
+                    active.pauseOdo = v;
+                    active.updatedAt = p.fromAt;
+                    store.save();
+                    Widgets.refresh(this);
+                    render();
+                }).show();
+    }
+
+    /** «Смена приостановлена»: одометр, «Продолжить смену» и «Завершить смену». */
+    private void pausedShiftDialog(final Shift active) {
+        final android.widget.EditText odo = Ui.number(this, "одометр, км");
+        odo.setText(Fmt.num1(active.pauseOdo));
+        Ui.dialog(this).setTitle("Смена приостановлена").setView(odo)
+                .setNegativeButton("Отмена", null)
+                .setNeutralButton("Завершить смену", (d, w) -> {
+                    double v = Fmt.parse(odo.getText().toString());
+                    if (!resumeShift(active, v)) return;
+                    startActivity(new Intent(this, ShiftCloseActivity.class)
+                            .putExtra("shiftId", active.id));
+                    render();
+                })
+                .setPositiveButton("Продолжить смену", (d, w) -> {
+                    double v = Fmt.parse(odo.getText().toString());
+                    if (resumeShift(active, v)) render();
+                }).show();
+    }
+
+    /** Закрывает текущую паузу на введённом одометре; при ошибке показывает подсказку. */
+    private boolean resumeShift(Shift active, double odo) {
+        if (odo < active.pauseOdo) {
+            Ui.toast(this, "Одометр не может уменьшиться");
+            return false;
+        }
+        if (!active.pauses.isEmpty()) {
+            Pause p = active.pauses.get(active.pauses.size() - 1);
+            p.toAt = System.currentTimeMillis();
+            p.toOdo = odo;
+        }
+        active.paused = false;
+        active.pauseOdo = 0;
+        active.updatedAt = System.currentTimeMillis();
+        store.save();
+        Widgets.refresh(this);
+        return true;
     }
 
     private LinearLayout dataTile(String title, String sum, android.view.View.OnClickListener action) {

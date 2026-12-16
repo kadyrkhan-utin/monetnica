@@ -52,13 +52,22 @@ public class ExpenseJournalActivity extends Activity {
             countAll += s.expenses.size();
         }
 
+        // Расходы вне смены: водитель может тратиться до начала и после закрытия смены.
+        final ArrayList<Expense> off = new ArrayList<>();
+        for (Expense e : store.expenses) if (filter.match(e.at)) off.add(e);
+        double offSum = 0;
+        for (Expense e : off) offSum += e.amount;
+        totalAll += offSum;
+        countAll += off.size();
+
         LinearLayout head = Ui.card(this);
         head.addView(Ui.h2(this, "Расходов: " + countAll));
         head.addView(Ui.row(this, "На сумму", Fmt.money2(totalAll)));
-        head.addView(Ui.muted(this, "Смен с расходами: " + list.size()));
+        head.addView(Ui.muted(this, "Смен с расходами: " + list.size()
+                + (off.isEmpty() ? "" : " · вне смены: " + off.size())));
         box.addView(head);
 
-        if (list.isEmpty()) {
+        if (list.isEmpty() && off.isEmpty()) {
             LinearLayout c = Ui.card(this);
             c.addView(Ui.muted(this, "За выбранный период расходов нет."));
             box.addView(c);
@@ -96,6 +105,37 @@ public class ExpenseJournalActivity extends Activity {
                         "Удалить", () -> {
                             s.expenses.remove(e);
                             s.updatedAt = System.currentTimeMillis();
+                            store.save();
+                            render();
+                        })));
+                c.addView(actions);
+            }
+            box.addView(c);
+        }
+
+        if (!off.isEmpty()) {
+            LinearLayout c = Ui.card(this);
+            c.addView(Ui.body(this, "Вне смены"));
+            TextView total = Ui.body(this, "Итого вне смены: " + Fmt.money2(offSum));
+            total.setTextColor(Ui.accentColor);
+            c.addView(total);
+            for (final Expense e : off) {
+                c.addView(Ui.divider(this));
+                TextView line = Ui.body(this, e.name + " · " + Fmt.money2(e.amount));
+                line.setTypeface(line.getTypeface(), android.graphics.Typeface.BOLD);
+                c.addView(line);
+                c.addView(Ui.muted(this, Fmt.dateTime(e.at) + " · " + C.catName(e.category)
+                        + " · " + C.srcName(e.source)));
+
+                LinearLayout actions = new LinearLayout(this);
+                actions.setOrientation(LinearLayout.HORIZONTAL);
+                actions.setGravity(Gravity.END);
+                actions.addView(Ui.link(this, "Редактировать", v -> editDialog(null, e)));
+                actions.addView(Ui.link(this, "Удалить", v -> Ui.confirm(this, "Удалить расход?",
+                        e.name + " · " + Fmt.money2(e.amount) + "\n"
+                                + Fmt.dateTime(e.at) + "\n\nРасход удалится из журнала.",
+                        "Удалить", () -> {
+                            store.expenses.remove(e);
                             store.save();
                             render();
                         })));
@@ -153,7 +193,7 @@ public class ExpenseJournalActivity extends Activity {
                     String[] src = PayPicker.read(payGroup, store);
                     e.source = src[0];
                     e.cardId = src[1];
-                    s.updatedAt = System.currentTimeMillis();
+                    if (s != null) s.updatedAt = System.currentTimeMillis();
                     store.save();
                     render();
                 }).show();

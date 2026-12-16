@@ -31,6 +31,8 @@ final class Store {
     Settings settings = new Settings();
     ArrayList<Shift> shifts = new ArrayList<>();
     ArrayList<FuelEntry> fuel = new ArrayList<>();
+    /** Расходы вне смены: водитель тратится и до начала, и после закрытия смены. */
+    ArrayList<Expense> expenses = new ArrayList<>();
 
     private final File file;
 
@@ -54,12 +56,14 @@ final class Store {
         settings = defaults();
         shifts = new ArrayList<>();
         fuel = new ArrayList<>();
+        expenses = new ArrayList<>();
         if (!file.exists()) return;
         try {
             Data d = decode(readFile(file));
             settings = d.settings;
             shifts = d.shifts;
             fuel = d.fuel;
+            expenses = d.expenses;
         } catch (Exception e) {
             // Битый файл не должен съедать данные молча: откладываем копию и работаем с пустыми.
             try {
@@ -293,13 +297,19 @@ final class Store {
         Settings settings = defaults();
         ArrayList<Shift> shifts = new ArrayList<>();
         ArrayList<FuelEntry> fuel = new ArrayList<>();
+        ArrayList<Expense> expenses = new ArrayList<>();
     }
 
     JSONObject toJson() {
-        return encode(settings, shifts, fuel);
+        return encode(settings, shifts, fuel, expenses);
     }
 
     static JSONObject encode(Settings settings, List<Shift> shifts, List<FuelEntry> fuel) {
+        return encode(settings, shifts, fuel, new ArrayList<Expense>());
+    }
+
+    static JSONObject encode(Settings settings, List<Shift> shifts, List<FuelEntry> fuel,
+                             List<Expense> expenses) {
         try {
             JSONObject root = new JSONObject();
             root.put("format", FORMAT);
@@ -312,6 +322,9 @@ final class Store {
             JSONArray fa = new JSONArray();
             for (FuelEntry f : fuel) fa.put(fuelToJson(f));
             root.put("fuel", fa);
+            JSONArray oa = new JSONArray();
+            for (Expense e : expenses) oa.put(expenseToJson(e));
+            root.put("expenses", oa);
             return root;
         } catch (Exception e) {
             return new JSONObject();
@@ -329,6 +342,12 @@ final class Store {
         JSONArray fa = root.optJSONArray("fuel");
         if (fa != null) {
             for (int i = 0; i < fa.length(); i++) d.fuel.add(fuelFrom(fa.getJSONObject(i)));
+        }
+        JSONArray oa = root.optJSONArray("expenses");
+        if (oa != null) {
+            for (int i = 0; i < oa.length(); i++) {
+                d.expenses.add(expenseFrom(oa.getJSONObject(i)));
+            }
         }
         return d;
     }
@@ -758,22 +777,39 @@ final class Store {
         o.put("cardAmounts", ca);
 
         JSONArray ea = new JSONArray();
-        for (Expense e : s.expenses) {
-            JSONObject eo = new JSONObject();
-            eo.put("id", e.id);
-            eo.put("itemId", e.itemId);
-            eo.put("name", e.name);
-            eo.put("category", e.category);
-            eo.put("amount", e.amount);
-            eo.put("source", e.source);
-            eo.put("cardId", e.cardId);
-            eo.put("dependsOnDistance", e.dependsOnDistance);
-            eo.put("system", e.system);
-            eo.put("at", e.at);
-            ea.put(eo);
-        }
+        for (Expense e : s.expenses) ea.put(expenseToJson(e));
         o.put("expenses", ea);
         return o;
+    }
+
+    static JSONObject expenseToJson(Expense e) throws Exception {
+        JSONObject eo = new JSONObject();
+        eo.put("id", e.id);
+        eo.put("itemId", e.itemId);
+        eo.put("name", e.name);
+        eo.put("category", e.category);
+        eo.put("amount", e.amount);
+        eo.put("source", e.source);
+        eo.put("cardId", e.cardId);
+        eo.put("dependsOnDistance", e.dependsOnDistance);
+        eo.put("system", e.system);
+        eo.put("at", e.at);
+        return eo;
+    }
+
+    static Expense expenseFrom(JSONObject eo) {
+        Expense e = new Expense();
+        e.id = eo.optString("id", C.uid());
+        e.itemId = eo.optString("itemId", "");
+        e.name = eo.optString("name", "");
+        e.category = eo.optString("category", C.CAR);
+        e.amount = eo.optDouble("amount", 0);
+        e.source = eo.optString("source", C.CASH);
+        e.cardId = eo.optString("cardId", "");
+        e.dependsOnDistance = eo.optBoolean("dependsOnDistance", false);
+        e.system = eo.optBoolean("system", false);
+        e.at = eo.optLong("at", System.currentTimeMillis());
+        return e;
     }
 
     static Shift shiftFrom(JSONObject o) {
@@ -1097,6 +1133,20 @@ final class Store {
                     }
                 }
             }
+            JSONArray oa = root.optJSONArray("expenses");
+            if (oa != null) {
+                for (int i = 0; i < oa.length(); i++) {
+                    Expense in = expenseFrom(oa.getJSONObject(i));
+                    boolean found = false;
+                    for (Expense e : expenses) {
+                        if (e.id.equals(in.id)) {
+                            found = true;
+                            break;
+                        }
+                    }
+                    if (!found) expenses.add(in);
+                }
+            }
             save();
         } catch (Exception e) {
             r.error = "Не удалось прочитать файл: " + e.getMessage();
@@ -1108,6 +1158,7 @@ final class Store {
         settings = defaults();
         shifts = new ArrayList<>();
         fuel = new ArrayList<>();
+        expenses = new ArrayList<>();
         save();
     }
 }

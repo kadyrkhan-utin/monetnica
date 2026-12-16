@@ -425,10 +425,25 @@ public class ShiftCloseActivity extends Activity {
         shift.closed = true;
         shift.endedAt = System.currentTimeMillis();
         shift.updatedAt = System.currentTimeMillis();
+        // Смена закрыта с паузы: последнюю паузу закрываем на конечном одометре,
+        // иначе пробег паузы пропадёт и в «личный» не попадёт.
+        if (shift.paused) {
+            if (!shift.pauses.isEmpty()) {
+                Pause p = shift.pauses.get(shift.pauses.size() - 1);
+                p.toAt = shift.endedAt;
+                p.toOdo = shift.odoEnd;
+            }
+            shift.paused = false;
+            shift.pauseOdo = 0;
+        }
         shift.recalcWithdrawn();
         store.save();
         Widgets.refresh(this);
-        startActivity(new Intent(this, ShiftActivity.class).putExtra("shiftId", shift.id));
+        // CLEAR_TOP: вернуть уже открытую вкладку «Смена» вместо нового экземпляра.
+        // Иначе после «Готово» на экране итога снова открывался тот же экран.
+        Intent i = new Intent(this, ShiftActivity.class).putExtra("shiftId", shift.id);
+        i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        startActivity(i);
         finish();
     }
 

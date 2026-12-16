@@ -37,7 +37,6 @@ public class CashActivity extends Activity {
     private Payment editing;
     private String currency = "KZT";
     private LinearLayout box;
-    private LinearLayout tabsRow;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -83,7 +82,8 @@ public class CashActivity extends Activity {
         String ttl = editing != null ? "Правка прихода"
                 : incomeMode ? "Приход наличными"
                 : allPart ? "Наличные" : notesPart ? "Купюры" : "Монеты";
-        box = Ui.screen(this, ttl + (incomeMode ? "" : end ? " в конце" : " в начале"), -1);
+        box = Ui.screenWithRight(this, ttl + (incomeMode ? "" : end ? " в конце" : " в начале"), -1,
+                currencySwitch());
         Ui.imePadding(box);
         box.addView(Ui.muted(this, editing != null
                 ? "Исправьте состав купюр и монет — запись пересчитается."
@@ -95,10 +95,6 @@ public class CashActivity extends Activity {
             Button top = Ui.button(this, "Готово", v -> finishIncome());
             Ui.addButton(box, top);
         }
-
-        tabsRow = new LinearLayout(this);
-        tabsRow.setOrientation(LinearLayout.HORIZONTAL);
-        box.addView(tabsRow);
 
         LinearLayout totalCard = Ui.card(this);
         totalCard.addView(Ui.h2(this, "Итого"));
@@ -121,35 +117,25 @@ public class CashActivity extends Activity {
             Ui.addButton(box, done);
         }
 
-        buildCurrencyTabs();
         buildRows(rowsCard);
     }
 
-    private void buildCurrencyTabs() {
-        tabsRow.removeAllViews();
-        ArrayList<Currency> enabled = store.settings.enabledCurrencies();
-        for (final Currency c : enabled) {
-            boolean sel = c.code.equals(currency);
-            Button b = new Button(this);
-            b.setText(c.code);
-            b.setAllCaps(false);
-            b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 14);
-            b.setTextColor(sel ? Ui.onAccent : Ui.textColor);
-            b.setBackground(Ui.rounded(sel ? Ui.accentColor : Ui.fieldBg,
-                    sel ? 0 : Ui.strokeColor, Design.R_CHIP, this));
-            b.setMinHeight(Ui.tap(this));
-            b.setMinimumHeight(Ui.tap(this));
-            b.setOnClickListener(v -> {
-                collect();
-                currency = c.code;
-                store.save();
-                render();
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            lp.rightMargin = Ui.dp(this, 8);
-            tabsRow.addView(b, lp);
-        }
+    /** Переключатель валюты в правом верхнем углу шапки: по кругу, если валют несколько. */
+    private android.view.View currencySwitch() {
+        final ArrayList<Currency> enabled = store.settings.enabledCurrencies();
+        if (enabled.size() < 2) return null;
+        Button b = Ui.small(this, currency, v -> {
+            collect();
+            int idx = 0;
+            for (int i = 0; i < enabled.size(); i++) {
+                if (enabled.get(i).code.equals(currency)) idx = i;
+            }
+            currency = enabled.get((idx + 1) % enabled.size()).code;
+            store.save();
+            render();
+        });
+        b.setContentDescription("Переключить валюту");
+        return b;
     }
 
     private void buildRows(LinearLayout card) {

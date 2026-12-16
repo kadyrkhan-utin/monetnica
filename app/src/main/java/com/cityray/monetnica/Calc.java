@@ -324,6 +324,46 @@ final class Calc {
         return p;
     }
 
+    // ---------- сдача и разница оплаты (чистые функции) ----------
+
+    /** Итог приёма наличных со сдачей: только входные числа, без состояния и побочных эффектов. */
+    static final class Change {
+        final double accepted;
+        final double need;
+        final double rest;
+
+        Change(double accepted, double need, double rest) {
+            this.accepted = accepted;
+            this.need = need;
+            this.rest = rest;
+        }
+    }
+
+    /**
+     * Принято, нужно отдать сдачи, остаток сдачи.
+     * need = принятые − стоимость поездки (не меньше нуля);
+     * rest = need − выданные (не меньше нуля), он же уходит на Каспий.
+     */
+    static Change change(double accepted, double due, double given) {
+        double need = Math.max(0, accepted - due);
+        double rest = Math.max(0, need - given);
+        return new Change(accepted, need, rest);
+    }
+
+    /** Разница оплаты картой: минус — недоплата, плюс — чаевые. */
+    static double cardDiff(double due, double got) {
+        return got - due;
+    }
+
+    /** Текст разницы оплаты картой; пустая строка — обе суммы ещё не введены. */
+    static String cardDiffText(double due, double got) {
+        if (due <= 0 && got <= 0) return "";
+        double d = cardDiff(due, got);
+        if (d < -0.004) return "Вам не доплатили: " + Fmt.money(-d);
+        if (d > 0.004) return "Вам оставили чаевые: " + Fmt.money(d);
+        return "Оплачено ровно: " + Fmt.money(got);
+    }
+
     // ---------- расход топлива ----------
 
     static final class Cons {

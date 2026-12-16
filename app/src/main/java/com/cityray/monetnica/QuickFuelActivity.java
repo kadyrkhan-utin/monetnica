@@ -41,14 +41,6 @@ public class QuickFuelActivity extends Activity {
     private void render() {
         box = Ui.screen(this, "Заправка", -1);
 
-        if (shift == null) {
-            box.addView(Ui.muted(this, "Смена не начата. Заправку можно записать внутри смены, "
-                    + "чтобы она вошла в расходы и в расчёт топлива."));
-            Button start = Ui.button(this, "Начать смену",
-                    v -> startActivity(new Intent(this, ShiftStartActivity.class)));
-            Ui.addButton(box, start);
-            return;
-        }
         if (type == null) {
             box.addView(Ui.muted(this, "Виды топлива не заданы. Добавьте их в настройках."));
             Button open = Ui.ghost(this, "Открыть программу",
@@ -105,7 +97,7 @@ public class QuickFuelActivity extends Activity {
 
         c.addView(Ui.muted(this, "Одометр, км"));
         final EditText odo = Ui.number(this, "0");
-        double known = shift.odoEnd > 0 ? shift.odoEnd : shift.odoStart;
+        double known = lastOdometer();
         if (known > 0) odo.setText(String.valueOf((long) known));
         c.addView(odo);
 
@@ -198,6 +190,14 @@ public class QuickFuelActivity extends Activity {
         amount.addTextChangedListener(w);
     }
 
+    /** Последний известный одометр: из смены или из прошлой заправки. */
+    private double lastOdometer() {
+        if (shift != null) return shift.odoEnd > 0 ? shift.odoEnd : shift.odoStart;
+        double last = 0;
+        for (FuelEntry fe : store.fuel) if (fe.odometer > last) last = fe.odometer;
+        return last;
+    }
+
     private void save(EditText liters, EditText price, EditText amount, EditText odo,
                       CheckBox full, RadioGroup rg) {
         double l = Fmt.parse(liters.getText().toString());
@@ -214,13 +214,13 @@ public class QuickFuelActivity extends Activity {
         if (l <= 0) l = sum / p;
 
         FuelEntry f = new FuelEntry();
-        f.shiftId = shift.id;
+        f.shiftId = shift == null ? "" : shift.id;
         f.fuelTypeId = type.id;
         f.liters = l;
         f.price = p;
         f.amount = l * p;
         double o = Fmt.parse(odo.getText().toString());
-        f.odometer = o > 0 ? o : shift.odoStart;
+        f.odometer = o > 0 ? o : lastOdometer();
         f.full = full.isChecked();
         f.at = System.currentTimeMillis();
 
@@ -256,9 +256,10 @@ public class QuickFuelActivity extends Activity {
             e.dependsOnDistance = true;
             e.system = true;
             e.at = f.at;
-            shift.expenses.add(e);
+            if (shift != null) shift.expenses.add(e);
+            else store.expenses.add(e);
         }
-        shift.updatedAt = System.currentTimeMillis();
+        if (shift != null) shift.updatedAt = System.currentTimeMillis();
         store.save();
         Widgets.refresh(this);
 

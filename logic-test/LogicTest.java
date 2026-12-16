@@ -24,6 +24,8 @@ public class LogicTest {
         testConsumption();
         testPeriodConsumption();
         testFillConsumption();
+        testChange();
+        testOffShiftExpense();
         testJsonRoundTrip();
 
         System.out.println();
@@ -244,6 +246,43 @@ public class LogicTest {
     }
 
     // ---------- топливо ----------
+
+    private static void testChange() {
+        Calc.Change c = Calc.change(5000, 3500, 1000);
+        eq("принято", 5000, c.accepted);
+        eq("нужно отдать сдачи", 1500, c.need);
+        eq("остаток сдачи", 500, c.rest);
+
+        Calc.Change none = Calc.change(1000, 1500, 0);
+        eq("принято меньше стоимости — сдачи нет", 0, none.need);
+
+        Calc.Change full = Calc.change(5000, 3500, 1500);
+        eq("выдали всю сдачу — остаток 0", 0, full.rest);
+
+        eq("недоплата картой", -200, Calc.cardDiff(1500, 1300));
+        eq("чаевые картой", 100, Calc.cardDiff(1500, 1600));
+        ok("текст недоплаты", Calc.cardDiffText(1500, 1300).startsWith("Вам не доплатили"));
+        ok("текст чаевых", Calc.cardDiffText(1500, 1600).startsWith("Вам оставили чаевые"));
+        ok("пустой текст без сумм", Calc.cardDiffText(0, 0).isEmpty());
+    }
+
+    private static void testOffShiftExpense() throws Exception {
+        Settings st = new Settings();
+        ArrayList<Shift> shifts = new ArrayList<>();
+        ArrayList<FuelEntry> fuel = new ArrayList<>();
+        ArrayList<Expense> off = new ArrayList<>();
+        Expense e = new Expense();
+        e.name = "Мойка";
+        e.amount = 1200;
+        e.category = C.CAR;
+        off.add(e);
+
+        String text = Store.encode(st, shifts, fuel, off).toString();
+        Store.Data d = Store.decode(text);
+        eq("расходов вне смены после чтения", 1, d.expenses.size());
+        eq("сумма расхода вне смены", 1200, d.expenses.get(0).amount);
+        ok("название расхода вне смены", "Мойка".equals(d.expenses.get(0).name));
+    }
 
     private static void testFillConsumption() {
         ArrayList<FuelType> fuels = new ArrayList<>();

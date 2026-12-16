@@ -194,8 +194,9 @@ public class CashChangeActivity extends Activity {
         double acc = acceptedTable.total();
         double giv = givenTable.total();
         double due = Fmt.parse(dueField.getText().toString());
-        double need = Math.max(0, acc - due);      // нужно отдать сдачи
-        double rest = Math.max(0, need - giv);     // остаток сдачи — выдаётся через Каспий
+        Calc.Change res = Calc.change(acc, due, giv);
+        double need = res.need;
+        double rest = res.rest;
 
         String sym = store.settings.symbol(currency);
         acceptedSumView.setText("Сумма принятых: " + Fmt.num(acc) + " " + sym);

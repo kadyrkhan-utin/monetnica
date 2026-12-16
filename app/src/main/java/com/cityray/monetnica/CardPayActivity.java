@@ -94,21 +94,10 @@ public class CardPayActivity extends Activity {
         if (diffView == null || dueField == null || gotField == null) return;
         double due = Fmt.parse(dueField.getText().toString());
         double got = Fmt.parse(gotField.getText().toString());
-        if (due <= 0 && got <= 0) {
-            diffView.setText("");
-            return;
-        }
-        double diff = got - due;
-        if (diff < 0) {
-            diffView.setTextColor(Ui.dangerColor);
-            diffView.setText("Вам не доплатили: " + Fmt.money(-diff));
-        } else if (diff > 0) {
-            diffView.setTextColor(Ui.accentColor);
-            diffView.setText("Вам оставили чаевые: " + Fmt.money(diff));
-        } else {
-            diffView.setTextColor(Ui.accentColor);
-            diffView.setText("Оплачено ровно: " + Fmt.money(got));
-        }
+        String text = Calc.cardDiffText(due, got);
+        diffView.setText(text);
+        if (text.isEmpty()) return;
+        diffView.setTextColor(Calc.cardDiff(due, got) < 0 ? Ui.dangerColor : Ui.accentColor);
     }
 
     private void save() {

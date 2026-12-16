@@ -39,15 +39,6 @@ public class QuickExpenseActivity extends Activity {
     private void render() {
         box = Ui.screen(this, "Расход", -1);
 
-        if (shift == null) {
-            box.addView(Ui.muted(this, "Смена не начата. Расход записывается внутрь смены, "
-                    + "чтобы он вошёл в прибыль."));
-            Button start = Ui.button(this, "Начать смену",
-                    v -> startActivity(new Intent(this, ShiftStartActivity.class)));
-            Ui.addButton(box, start);
-            return;
-        }
-
         LinearLayout c = Ui.card(this);
         c.addView(Ui.h2(this, "Что потратил"));
 
@@ -121,8 +112,13 @@ public class QuickExpenseActivity extends Activity {
         e.source = src[0];
         e.cardId = src[1];
         e.at = System.currentTimeMillis();
-        shift.expenses.add(e);
-        shift.updatedAt = e.at;
+        if (shift != null) {
+            shift.expenses.add(e);
+            shift.updatedAt = e.at;
+        } else {
+            // Вне смены: расход хранится отдельно, чтобы его можно было внести и до, и после смены.
+            store.expenses.add(e);
+        }
         store.save();
         Widgets.refresh(this);
 
