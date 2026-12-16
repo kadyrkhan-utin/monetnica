@@ -1,8 +1,8 @@
 {
-  "versionCode": 43,
-  "versionName": "0.42",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.42.apk",
-  "sha256": "fffcde06a8a42b454f7de852cfe753da1f3a7b41134a022b2ae487f88bcccd88",
-  "notes": "0.42 — карточка смены по блокам: одометр, купюры, монеты, Яндекс Про, карты",
-  "sizeBytes": 197041
+  "versionCode": 44,
+  "versionName": "0.43",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.43.apk",
+  "sha256": "d556f9d0bb0534f5603e22f8999455deb85c626de9d1f56695c4c9571687b68b",
+  "notes": "0.43 — журнал заправок: расход на 1 км и на 100 км, кнопки справа",
+  "sizeBytes": 197857
 }
