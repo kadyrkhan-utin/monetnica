@@ -98,12 +98,12 @@ public class SettingsExpensesActivity extends Activity {
             Button b = new Button(this);
             b.setText(c.code);
             b.setAllCaps(false);
-            b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 22 : 14);
+            b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 14);
             b.setTextColor(sel ? Ui.onAccent : Ui.textColor);
             b.setBackground(Ui.rounded(sel ? Ui.accentColor : Ui.fieldBg,
-                    sel ? 0 : Ui.strokeColor, 12, this));
-            b.setMinHeight(Ui.dp(this, Ui.car ? 64 : 44));
-            b.setMinimumHeight(Ui.dp(this, Ui.car ? 64 : 44));
+                    sel ? 0 : Ui.strokeColor, Design.R_CHIP, this));
+            b.setMinHeight(Ui.tap(this));
+            b.setMinimumHeight(Ui.tap(this));
             b.setOnClickListener(v -> {
                 denomCurrency = c.code;
                 render();
@@ -151,7 +151,7 @@ public class SettingsExpensesActivity extends Activity {
         CheckBox cb = new CheckBox(this);
         cb.setText(Fmt.num(denom) + " " + cur.symbol);
         cb.setTextColor(Ui.textColor);
-        cb.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 22 : 15);
+        cb.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 15);
         cb.setChecked(list.contains(denom));
         cb.setOnCheckedChangeListener((b, checked) -> {
             ArrayList<Integer> other = notesColumn ? cur.coins : cur.notes;

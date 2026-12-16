@@ -54,7 +54,7 @@ public class JournalsActivity extends Activity {
         t.setOrientation(LinearLayout.VERTICAL);
         t.setGravity(Gravity.CENTER_VERTICAL);
         t.setPadding(Ui.pad(this), Ui.dp(this, 18), Ui.pad(this), Ui.dp(this, 18));
-        t.setBackground(Ui.rounded(Ui.cardBg, 0, 16, this));
+        t.setBackground(Ui.rounded(Ui.cardBg, 0, Design.R_TILE, this));
         t.setMinimumHeight(Ui.car ? Ui.dp(this, 140) : Ui.dp(this, 104));
 
         t.addView(Ui.h2(this, title));

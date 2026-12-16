@@ -2,7 +2,6 @@ package com.cityray.monetnica;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.view.View;
@@ -12,8 +11,8 @@ class BarChart extends View {
 
     private String[] labels = new String[0];
     private double[] values = new double[0];
-    private int barColor = Color.parseColor("#FF0E7C4A");
-    private int textColor = Color.parseColor("#FF6B6B6B");
+    private int barColor = 0;
+    private int textColor = 0;
     private final Paint bar = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);

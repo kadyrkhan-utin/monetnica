@@ -68,11 +68,11 @@ public class QuickFuelActivity extends Activity {
                 Button b = new Button(this);
                 b.setText(t.name);
                 b.setAllCaps(false);
-                b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 22 : 15);
+                b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 15);
                 boolean sel = t.id.equals(type.id);
                 b.setTextColor(sel ? Ui.onAccent : Ui.textColor);
                 b.setBackground(Ui.rounded(sel ? Ui.accentColor : Ui.fieldBg,
-                        sel ? 0 : Ui.strokeColor, 12, this));
+                        sel ? 0 : Ui.strokeColor, Design.R_CHIP, this));
                 b.setMinHeight(Ui.tap(this));
                 b.setOnClickListener(v -> {
                     type = t;

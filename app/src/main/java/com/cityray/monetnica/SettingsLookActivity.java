@@ -277,10 +277,10 @@ public class SettingsLookActivity extends Activity {
         Button b = new Button(this);
         b.setText(text);
         b.setAllCaps(false);
-        b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 20 : 13);
+        b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 13);
         b.setTextColor(selected ? Ui.onAccent : Ui.textColor);
         b.setBackground(Ui.rounded(selected ? Ui.accentColor : Ui.fieldBg,
-                selected ? 0 : Ui.strokeColor, 12, this));
+                selected ? 0 : Ui.strokeColor, Design.R_CHIP, this));
         b.setMinHeight(Ui.tap(this));
         b.setMinimumHeight(Ui.tap(this));
         b.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));

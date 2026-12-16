@@ -216,7 +216,7 @@ public class ShiftActivity extends Activity {
         LinearLayout t = new LinearLayout(this);
         t.setOrientation(LinearLayout.VERTICAL);
         t.setPadding(Ui.pad(this), Ui.dp(this, 14), Ui.pad(this), Ui.dp(this, 14));
-        t.setBackground(Ui.rounded(Ui.cardBg, 0, 16, this));
+        t.setBackground(Ui.rounded(Ui.cardBg, 0, Design.R_TILE, this));
         t.setMinimumHeight(Ui.car ? Ui.dp(this, 132) : Ui.dp(this, 96));
 
         t.addView(Ui.muted(this, title));

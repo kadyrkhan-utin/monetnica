@@ -28,6 +28,8 @@ final class Design {
     // Радиусы, dp.
     static final int R_FIELD = 8;
     static final int R_CARD = 12;
+    static final int R_CHIP = 12;
+    static final int R_TILE = 16;
     static final int R_DIALOG = 28;
     static final int R_BUTTON = 24;
 

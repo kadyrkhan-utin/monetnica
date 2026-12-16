@@ -63,11 +63,11 @@ final class DateBar {
             Button b = new Button(a);
             b.setText(names[i]);
             b.setAllCaps(false);
-            b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 20 : 13);
+            b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 13);
             boolean sel = preset == p;
             b.setTextColor(sel ? Ui.onAccent : Ui.textColor);
             b.setBackground(Ui.rounded(sel ? Ui.accentColor : Ui.fieldBg,
-                    sel ? 0 : Ui.strokeColor, 12, a));
+                    sel ? 0 : Ui.strokeColor, Design.R_CHIP, a));
             b.setMinHeight(Ui.tap(a));
             b.setMinimumHeight(Ui.tap(a));
             b.setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 6));

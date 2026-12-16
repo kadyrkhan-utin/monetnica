@@ -133,12 +133,12 @@ public class CashActivity extends Activity {
             Button b = new Button(this);
             b.setText(c.code);
             b.setAllCaps(false);
-            b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 22 : 14);
+            b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 14);
             b.setTextColor(sel ? Ui.onAccent : Ui.textColor);
             b.setBackground(Ui.rounded(sel ? Ui.accentColor : Ui.fieldBg,
-                    sel ? 0 : Ui.strokeColor, 12, this));
-            b.setMinHeight(Ui.dp(this, Ui.car ? 64 : 44));
-            b.setMinimumHeight(Ui.dp(this, Ui.car ? 64 : 44));
+                    sel ? 0 : Ui.strokeColor, Design.R_CHIP, this));
+            b.setMinHeight(Ui.tap(this));
+            b.setMinimumHeight(Ui.tap(this));
             b.setOnClickListener(v -> {
                 collect();
                 currency = c.code;
@@ -226,7 +226,7 @@ public class CashActivity extends Activity {
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             // Единая подложка: поле ввода и цифры читаются как одна конструкция.
-            row.setBackground(Ui.rounded(Ui.fieldBg, Ui.strokeColor, 12, this));
+            row.setBackground(Ui.rounded(Ui.fieldBg, Ui.strokeColor, Design.R_CARD, this));
             row.setPadding(Ui.dp(this, 8), Ui.dp(this, 6), Ui.dp(this, 8), Ui.dp(this, 6));
 
             final EditText count = Ui.number(this, "0");
@@ -245,7 +245,7 @@ public class CashActivity extends Activity {
             name.setSingleLine(true);
             info.addView(name);
             TextView sum = Ui.muted(this, "");
-            sum.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 14 : 11);
+            sum.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 11);
             info.addView(sum);
             row.addView(info, new LinearLayout.LayoutParams(0,
                     LinearLayout.LayoutParams.WRAP_CONTENT, 1f));

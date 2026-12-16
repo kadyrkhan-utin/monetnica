@@ -119,7 +119,7 @@ public class MainActivity extends Activity {
             final LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.VERTICAL);
             row.setPadding(Ui.dp(this, 14), Ui.dp(this, 14), Ui.dp(this, 14), Ui.dp(this, 14));
-            row.setBackground(Ui.rounded(Ui.cardBg, Ui.accentColor, 16, this));
+            row.setBackground(Ui.rounded(Ui.cardBg, Ui.accentColor, Design.R_TILE, this));
 
             LinearLayout head = new LinearLayout(this);
             head.setOrientation(LinearLayout.HORIZONTAL);
@@ -539,7 +539,7 @@ public class MainActivity extends Activity {
         LinearLayout t = new LinearLayout(this);
         t.setOrientation(LinearLayout.VERTICAL);
         t.setPadding(Ui.pad(this), Ui.dp(this, 14), Ui.pad(this), Ui.dp(this, 14));
-        t.setBackground(Ui.rounded(Ui.cardBg, Ui.strokeColor, 16, this));
+        t.setBackground(Ui.rounded(Ui.cardBg, Ui.strokeColor, Design.R_TILE, this));
         t.setMinimumHeight(Ui.dp(this, Ui.car ? 110 : 84));
         t.addView(Ui.h2(this, title));
         if (store.settings.showMainAmounts && sum != null && !sum.isEmpty()) {
@@ -670,13 +670,13 @@ public class MainActivity extends Activity {
             Button b = new Button(this);
             b.setText(names[i]);
             b.setAllCaps(false);
-            b.setTextSize(14);
+            b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 14);
             b.setTextColor(idx == periodMode ? Ui.onAccent : Ui.textColor);
             b.setBackground(Ui.rounded(idx == periodMode ? Ui.accentColor : Ui.fieldBg,
-                    idx == periodMode ? 0 : Ui.strokeColor, 12, this));
+                    idx == periodMode ? 0 : Ui.strokeColor, Design.R_CHIP, this));
             b.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
-            b.setMinHeight(0);
-            b.setMinimumHeight(0);
+            b.setMinHeight(Ui.tap(this));
+            b.setMinimumHeight(Ui.tap(this));
             b.setOnClickListener(v -> {
                 periodMode = idx;
                 render();
