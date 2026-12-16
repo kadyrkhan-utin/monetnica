@@ -1,8 +1,8 @@
 {
-  "versionCode": 47,
-  "versionName": "0.46",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.46.apk",
-  "sha256": "01adf398b1ba491c1c219002504f3a80f8ef024753343b6d2ee8bf76e8993c90",
-  "notes": "0.46 — пауза смены на главной, расходы без смены, журналы на главной, чистые расчёты",
-  "sizeBytes": 203117
+  "versionCode": 48,
+  "versionName": "0.47",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.47.apk",
+  "sha256": "3342ca41622e7c3d6d5ab38077e7f7dd0258f7fb96e52b36f187c52deda9dfd5",
+  "notes": "0.47 — кнопки журналов убраны с главной, журналы в один столбец на вкладке",
+  "sizeBytes": 202545
 }
