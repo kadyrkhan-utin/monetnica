@@ -352,14 +352,15 @@ final class Ui {
             final int idx = i;
             LinearLayout col = new LinearLayout(a);
             col.setOrientation(LinearLayout.VERTICAL);
-            col.setGravity(Gravity.CENTER_HORIZONTAL);
+            // Без подписей иконка по центру панели; с подписями — сверху, подпись снизу.
+            col.setGravity(labels ? Gravity.CENTER_HORIZONTAL : Gravity.CENTER);
             col.setMinimumHeight(tap(a));
             col.setContentDescription(names[i]);
 
             android.widget.ImageView icon = new android.widget.ImageView(a);
             icon.setImageResource(icons[i]);
             icon.setColorFilter(idx == active ? accentColor : mutedColor);
-            int iconDp = car ? 30 : 22;
+            int iconDp = car ? 44 : 30;
             LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(a, iconDp), dp(a, iconDp));
             ilp.topMargin = dp(a, 8);
             ilp.gravity = Gravity.CENTER_HORIZONTAL;
