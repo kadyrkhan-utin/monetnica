@@ -1,8 +1,8 @@
 {
-  "versionCode": 45,
-  "versionName": "0.44",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.44.apk",
-  "sha256": "21446c5a93d262075aa77ad663feaf4f938ea5f4d5c5f403011ad13b27325b2f",
-  "notes": "0.44 — приём наличных со сдачей: стоимость, принятые номиналы, сдача, каспий",
-  "sizeBytes": 200017
+  "versionCode": 46,
+  "versionName": "0.45",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.45.apk",
+  "sha256": "ce4d144f6fa997101fc240636fb74efb231ce15ecf661c4d9f4641e9cfe1e1f4",
+  "notes": "0.45 — оплата от пассажира, нижняя панель на всех экранах, иконки QR и YouTube",
+  "sizeBytes": 200565
 }
