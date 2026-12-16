@@ -1,8 +1,8 @@
 {
-  "versionCode": 42,
-  "versionName": "0.41",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.41.apk",
-  "sha256": "6d86be690f00b7e5f8e6a51b4a5ab99d2a5b0fd1e0e9f48e6ef581ebbc959757",
-  "notes": "fix: 0.41 — отступы по сетке, колонка 1040 dp на ГУ, подписи для TalkBack",
-  "sizeBytes": 196669
+  "versionCode": 43,
+  "versionName": "0.42",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.42.apk",
+  "sha256": "fffcde06a8a42b454f7de852cfe753da1f3a7b41134a022b2ae487f88bcccd88",
+  "notes": "0.42 — карточка смены по блокам: одометр, купюры, монеты, Яндекс Про, карты",
+  "sizeBytes": 197041
 }
