@@ -293,13 +293,13 @@ public class ShiftDetailActivity extends Activity {
         c.addView(Ui.h2(this, "Заправки"));
         List<FuelEntry> entries = store.fuelForShift(shift.id);
         if (entries.isEmpty()) c.addView(Ui.muted(this, "Заправок нет."));
-        for (FuelEntry f : entries) {
-            FuelType t = st.fuelById(f.fuelTypeId);
-            String unit = t == null ? "л" : t.unit;
-            c.addView(Ui.row(this, (t == null ? "Топливо" : t.name) + " · "
-                    + Fmt.num2(f.liters) + " " + unit, Fmt.money2(f.amount)));
-            c.addView(Ui.muted(this, Fmt.time(f.at) + " · " + sourceName(f)
-                    + (f.full ? " · до полного" : "") + " · одометр " + Fmt.num1(f.odometer)));
+        for (int i = 0; i < entries.size(); i++) {
+            if (i > 0) c.addView(Ui.divider(this));
+            String[] lines = FuelText.lines(store, entries.get(i));
+            c.addView(Ui.muted(this, lines[0]));
+            c.addView(Ui.body(this, lines[1]));
+            c.addView(Ui.body(this, lines[2]));
+            for (int k = 3; k < lines.length; k++) c.addView(Ui.muted(this, lines[k]));
         }
         box.addView(c);
     }

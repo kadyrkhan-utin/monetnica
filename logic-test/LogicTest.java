@@ -23,6 +23,7 @@ public class LogicTest {
         testAggregatorWithdraw();
         testConsumption();
         testPeriodConsumption();
+        testFillConsumption();
         testJsonRoundTrip();
 
         System.out.println();
@@ -243,6 +244,48 @@ public class LogicTest {
     }
 
     // ---------- топливо ----------
+
+    private static void testFillConsumption() {
+        ArrayList<FuelType> fuels = new ArrayList<>();
+        FuelType t = new FuelType();
+        t.id = "petrol";
+        t.name = "Бензин";
+        t.unit = "л";
+        t.tank = "PETROL";
+        fuels.add(t);
+
+        ArrayList<FuelEntry> all = new ArrayList<>();
+        FuelEntry a = new FuelEntry();
+        a.id = "a";
+        a.at = 1000;
+        a.odometer = 39067;
+        a.liters = 34.74;
+        a.amount = 8511;
+        a.price = 244.96;
+        a.full = true;
+        a.fuelTypeId = "petrol";
+        all.add(a);
+
+        FuelEntry b = new FuelEntry();
+        b.id = "b";
+        b.at = 2000;
+        b.odometer = 39400;
+        b.liters = 30;
+        b.amount = 7500;
+        b.full = true;
+        b.fuelTypeId = "petrol";
+        all.add(b);
+
+        Calc.Cons c = Calc.forFill(all, fuels, b);
+        ok("расход по заправке посчитан", c.valid);
+        eq("литров между полными", 30, c.liters);
+        eq("км между полными", 333, c.distance);
+        eq("литров на 100 км по заправке", 30.0 / 333 * 100, c.per100);
+        eq("тенге на 1 км по заправке", 7500.0 / 333, c.perKm);
+
+        Calc.Cons first = Calc.forFill(all, fuels, a);
+        ok("первая полная без предыдущей не считается", !first.valid);
+    }
 
     private static void testConsumption() {
         Shift s = baseShift();

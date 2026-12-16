@@ -633,6 +633,15 @@ final class Ui {
         return b;
     }
 
+    /** Компактная кнопка строки списка: контурная, цель касания как у всех, справа в строке. */
+    static Button small(Activity a, String text, View.OnClickListener l) {
+        Button b = ghost(a, text, l);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, text(14, 24));
+        b.setPadding(dp(a, 14), 0, dp(a, 14), 0);
+        b.setMinWidth(dp(a, 72));
+        return b;
+    }
+
     static void addButton(LinearLayout box, Button b) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);

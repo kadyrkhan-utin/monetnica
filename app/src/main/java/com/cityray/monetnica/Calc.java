@@ -331,6 +331,8 @@ final class Calc {
         double liters;
         double distance;
         double per100;
+        double money;
+        double perKm;
         long fromTime, toTime;
     }
 
@@ -509,6 +511,43 @@ final class Calc {
         c.per100 = liters / c.distance * 100.0;
         c.fromTime = a.at;
         c.toTime = b.at;
+        return c;
+    }
+
+    /** Расход на одну заправку «до полного бака»: от предыдущей полной того же бака. */
+    static Cons forFill(java.util.List<FuelEntry> all, java.util.List<FuelType> fuels, FuelEntry f) {
+        Cons c = new Cons();
+        if (f == null || !f.full) return c;
+        FuelType type = null;
+        for (FuelType t : fuels) if (t.id.equals(f.fuelTypeId)) type = t;
+        if (type == null) return c;
+        String tankId = tankOf(type);
+
+        FuelEntry prev = null;
+        for (FuelEntry x : sorted(all)) {
+            if (!x.full || x.at >= f.at) continue;
+            if (!sameTank(x, fuels, tankId)) continue;
+            prev = x;
+        }
+        if (prev == null) return c;
+        if (f.odometer - prev.odometer <= 0.5) return c;
+
+        double liters = 0, money = 0;
+        for (FuelEntry x : all) {
+            if (!sameTank(x, fuels, tankId)) continue;
+            if (x.at > prev.at && x.at <= f.at) {
+                liters += x.liters;
+                money += x.amount;
+            }
+        }
+        c.valid = true;
+        c.liters = liters;
+        c.money = money;
+        c.distance = f.odometer - prev.odometer;
+        c.per100 = liters / c.distance * 100.0;
+        c.perKm = money / c.distance;
+        c.fromTime = prev.at;
+        c.toTime = f.at;
         return c;
     }
 

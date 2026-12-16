@@ -111,33 +111,35 @@ public class FuelActivity extends Activity {
         for (final FuelEntry f : list) {
             if (!filter.match(f.at)) continue;
             if (shown++ >= 60) break;
-            FuelType t = store.settings.fuelById(f.fuelTypeId);
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.VERTICAL);
-            row.setPadding(0, Ui.dp(this, 9), 0, Ui.dp(this, 9));
+            row.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
 
-            String head = (t == null ? "Топливо" : t.name) + " · " + Fmt.num2(f.liters)
-                    + (t == null ? " л" : " " + t.unit) + " · " + Fmt.money(f.amount);
-            TextView h = Ui.body(this, head);
-            h.setTypeface(h.getTypeface(), android.graphics.Typeface.BOLD);
-            row.addView(h);
+            String[] lines = FuelText.lines(store, f);
+            row.addView(Ui.muted(this, lines[0]));
+            row.addView(Ui.body(this, lines[1]));
+            row.addView(Ui.body(this, lines[2]));
+            for (int i = 3; i < lines.length; i++) row.addView(Ui.muted(this, lines[i]));
 
-            String sub = Fmt.dateTime(f.at) + " · одометр " + Fmt.num1(f.odometer)
-                    + (f.full ? " · до полного" : "") + " · " + sourceName(f);
-            row.addView(Ui.muted(this, sub));
+            final String ask = lines[0] + "\n" + lines[1] + "\n" + lines[2]
+                    + "\n\nЗапись уйдёт из расходов смены.";
 
-            row.addView(Ui.link(this, "Редактировать", v -> editFuel(f)));
-
-            row.addView(Ui.link(this, "Удалить заправку", v -> Ui.confirm(this, "Удалить заправку?",
-                    head + "\n" + sub + "\n\nЗапись уйдёт из расходов смены.",
-                    "Удалить", () -> deleteFuel(f))));
+            LinearLayout actions = new LinearLayout(this);
+            actions.setOrientation(LinearLayout.HORIZONTAL);
+            actions.setGravity(Gravity.END);
+            Button edit = Ui.small(this, "Изменить", v -> editFuel(f));
+            actions.addView(edit);
+            actions.addView(new View(this), new LinearLayout.LayoutParams(Ui.dp(this, 8), 1));
+            Button del = Ui.small(this, "Удалить", v -> Ui.confirm(this, "Удалить заправку?",
+                    ask, "Удалить", () -> deleteFuel(f)));
+            actions.addView(del);
+            LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            alp.topMargin = Ui.dp(this, 4);
+            row.addView(actions, alp);
 
             row.setOnLongClickListener(v -> {
-                Ui.confirm(this, "Удалить заправку?",
-                        head + "\n" + sub + "\n\nЗапись уйдёт из расходов смены.",
-                        "Удалить", () -> {
-                            deleteFuel(f);
-                        });
+                Ui.confirm(this, "Удалить заправку?", ask, "Удалить", () -> deleteFuel(f));
                 return true;
             });
             c.addView(row);
