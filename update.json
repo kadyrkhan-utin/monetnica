@@ -1,8 +1,8 @@
 {
-  "versionCode": 44,
-  "versionName": "0.43",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.43.apk",
-  "sha256": "d556f9d0bb0534f5603e22f8999455deb85c626de9d1f56695c4c9571687b68b",
-  "notes": "0.43 — журнал заправок: расход на 1 км и на 100 км, кнопки справа",
-  "sizeBytes": 197857
+  "versionCode": 45,
+  "versionName": "0.44",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.44.apk",
+  "sha256": "21446c5a93d262075aa77ad663feaf4f938ea5f4d5c5f403011ad13b27325b2f",
+  "notes": "0.44 — приём наличных со сдачей: стоимость, принятые номиналы, сдача, каспий",
+  "sizeBytes": 200017
 }
