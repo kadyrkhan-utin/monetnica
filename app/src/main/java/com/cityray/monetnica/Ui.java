@@ -206,11 +206,22 @@ final class Ui {
     /** screen + необязательная кнопка-шестерёнка перед кнопкой справки. */
     static LinearLayout screen(Activity a, String title, int tab, String right,
                                View.OnClickListener homeSettings) {
+        return screen(a, title, tab, right, homeSettings, null);
+    }
+
+    /** screen + своя кнопка в правом верхнем углу шапки (например, переключатель валюты). */
+    static LinearLayout screenWithRight(Activity a, String title, int tab, View rightView) {
+        return screen(a, title, tab, null, null, rightView);
+    }
+
+    /** Полный вариант: текст справа, шестерёнка и своя кнопка в шапке. */
+    static LinearLayout screen(Activity a, String title, int tab, String right,
+                               View.OnClickListener homeSettings, View rightView) {
         LinearLayout root = new LinearLayout(a);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(bg);
 
-        if (title != null) root.addView(topBar(a, title, tab < 0, right, homeSettings));
+        if (title != null) root.addView(topBar(a, title, tab < 0, right, homeSettings, rightView));
 
         ScrollView sv = new ScrollView(a);
         sv.setFillViewport(true);
@@ -236,7 +247,7 @@ final class Ui {
     }
 
     private static View topBar(Activity a, String title, boolean back, String right,
-                               View.OnClickListener homeSettings) {
+                               View.OnClickListener homeSettings, View rightView) {
         LinearLayout bar = new LinearLayout(a);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -299,6 +310,11 @@ final class Ui {
             info.setOnClickListener(v -> a.startActivity(
                     new android.content.Intent(a, HelpActivity.class)));
             bar.addView(info, ilp);
+        }
+
+        if (rightView != null) {
+            bar.addView(rightView, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
 
         if (right != null) {
