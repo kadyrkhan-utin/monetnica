@@ -1,8 +1,8 @@
 {
-  "versionCode": 46,
-  "versionName": "0.45",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.45.apk",
-  "sha256": "ce4d144f6fa997101fc240636fb74efb231ce15ecf661c4d9f4641e9cfe1e1f4",
-  "notes": "0.45 — оплата от пассажира, нижняя панель на всех экранах, иконки QR и YouTube",
-  "sizeBytes": 200565
+  "versionCode": 47,
+  "versionName": "0.46",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.46.apk",
+  "sha256": "01adf398b1ba491c1c219002504f3a80f8ef024753343b6d2ee8bf76e8993c90",
+  "notes": "0.46 — пауза смены на главной, расходы без смены, журналы на главной, чистые расчёты",
+  "sizeBytes": 203117
 }
