@@ -1,8 +1,8 @@
 {
-  "versionCode": 41,
-  "versionName": "0.40",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.40.apk",
-  "sha256": "6f11379975fcb6309e66adbd1cdb223aed05414510adb536170d8d6fbc158a33",
-  "notes": "fix: 0.40 — крупнее суммы на ГУ, единые радиусы и цвета графика",
-  "sizeBytes": 196437
+  "versionCode": 42,
+  "versionName": "0.41",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.41.apk",
+  "sha256": "6d86be690f00b7e5f8e6a51b4a5ab99d2a5b0fd1e0e9f48e6ef581ebbc959757",
+  "notes": "fix: 0.41 — отступы по сетке, колонка 1040 dp на ГУ, подписи для TalkBack",
+  "sizeBytes": 196669
 }
