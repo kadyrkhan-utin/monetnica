@@ -239,7 +239,8 @@ final class Ui {
         root.addView(sv, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        if (tab >= 0) root.addView(bottomBar(a, tab));
+        // Нижняя панель есть на каждом экране: с любой страницы можно вернуться на главную.
+        root.addView(bottomBar(a, tab));
 
         fitSystemBars(a, root);
         a.setContentView(root);

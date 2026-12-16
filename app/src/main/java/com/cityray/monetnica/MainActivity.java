@@ -95,7 +95,7 @@ public class MainActivity extends Activity {
     private final ArrayList<LinearLayout> dragBlocks = new ArrayList<>();
 
     private String orderTitle(String id) {
-        if ("tiles".equals(id)) return "Кнопки прихода и расхода";
+        if ("tiles".equals(id)) return "Оплата от пассажира, расходы, заправка";
         if ("qr".equals(id)) return "QR и соцсети";
         if ("shift".equals(id)) return "Смена идёт";
         if ("totals".equals(id)) return "Итоги";
@@ -483,34 +483,28 @@ public class MainActivity extends Activity {
 
     /** QR для оплаты и WhatsApp сообщества — по центру главной. Можно скрыть в настройках. */
     /** QR для оплаты — по центру главной. Можно скрыть в настройках. */
-    /** Плитки как на вкладке «Смена»: наличные, каждая карта, расходы, заправка. */
+    /**
+     * Плитки главной: «Оплата от пассажира» появляется при начале смены, «Расходы» и «Заправка»
+     * видны всегда — до начала, во время и после завершения смены.
+     */
     private void quickDataRow() {
         final Shift active = store.activeShift();
-        if (active == null) return;
         Settings st = store.settings;
-        Calc.Result r = Calc.shift(active, st);
+        Calc.Result r = active == null ? null : Calc.shift(active, st);
 
         double fuel = 0;
-        for (FuelEntry f : store.fuelForShift(active.id)) fuel += f.amount;
+        if (active != null) {
+            for (FuelEntry f : store.fuelForShift(active.id)) fuel += f.amount;
+        }
 
         ArrayList<LinearLayout> tiles = new ArrayList<>();
-        tiles.add(dataTile("Наличные", Fmt.money(r.incomeCash), v -> openCash()));
-        for (final Card card : st.enabledCards()) {
-            tiles.add(dataTile(card.name, Fmt.money(active.cardIncomeFor(card.id)),
-                    v -> askAmount("Поступление на " + card.name, sum -> {
-                        Payment p = new Payment();
-                        p.source = C.CARD;
-                        p.cardId = card.id;
-                        p.amount = sum;
-                        active.addPayment(p);
-                        store.save();
-                        Widgets.refresh(this);
-                        render();
-                    })));
+        if (active != null) {
+            tiles.add(dataTile("Оплата от пассажира", Fmt.money(r.incomeByRecords),
+                    v -> startActivity(new Intent(this, PayActivity.class))));
         }
-        tiles.add(dataTile("Расходы", Fmt.money(r.expensesOther),
+        tiles.add(dataTile("Расходы", active == null ? null : Fmt.money(r.expensesOther),
                 v -> startActivity(new Intent(this, QuickExpenseActivity.class))));
-        tiles.add(dataTile("Заправка", Fmt.money(fuel),
+        tiles.add(dataTile("Заправка", active == null ? null : Fmt.money(fuel),
                 v -> startActivity(new Intent(this, QuickFuelActivity.class))));
 
         for (int i = 0; i < tiles.size(); i += 2) {
@@ -602,13 +596,14 @@ public class MainActivity extends Activity {
         row.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 12));
 
         if (showQr) {
-            Button qr = Ui.button(this, "QR",
-                    v -> startActivity(new Intent(this, QrActivity.class)));
-            qr.setAllCaps(false);
-            int w = Ui.dp(this, Ui.car ? 110 : 84);
-            LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(w,
-                    Ui.tap(this));
+            android.widget.ImageView qr = new android.widget.ImageView(this);
+            qr.setImageResource(R.drawable.ic_qr);
+            qr.setColorFilter(Ui.accentColor);
+            qr.setContentDescription("QR-код для оплаты");
+            int sideQr = Ui.dp(this, Ui.car ? 52 : 42);
+            LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(sideQr, sideQr);
             qlp.rightMargin = Ui.dp(this, 12);
+            qr.setOnClickListener(v -> startActivity(new Intent(this, QrActivity.class)));
             row.addView(qr, qlp);
         }
 

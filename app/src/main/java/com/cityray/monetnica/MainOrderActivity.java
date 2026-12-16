@@ -29,7 +29,7 @@ public class MainOrderActivity extends Activity {
     }
 
     private String title(String id) {
-        if ("tiles".equals(id)) return "Кнопки прихода и расхода";
+        if ("tiles".equals(id)) return "Оплата от пассажира, расходы, заправка";
         if ("qr".equals(id)) return "QR и соцсети";
         if ("shift".equals(id)) return "Смена идёт";
         if ("totals".equals(id)) return "Итоги";

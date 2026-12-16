@@ -2,18 +2,14 @@ package com.cityray.monetnica;
 
 import android.app.Activity;
 import android.os.Bundle;
-import android.view.Gravity;
-import android.view.ViewGroup;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import java.security.MessageDigest;
 
 /**
- * Служебный вход: правка ссылок сообщества и PIN.
+ * Служебный вход: адрес обновлений и PIN.
  * Открывается семью нажатиями по версии в «О программе», дальше спрашивает PIN.
  */
 public class SuperuserActivity extends Activity {
@@ -50,8 +46,8 @@ public class SuperuserActivity extends Activity {
 
     private void renderSetPin() {
         box.addView(Ui.h2(this, "PIN ещё не задан"));
-        box.addView(Ui.muted(this, "Придумайте PIN из 4–8 цифр. Он нужен, чтобы менять ссылки "
-                + "сообщества мог только вы. Забыли — сброс данных программы."));
+        box.addView(Ui.muted(this, "Придумайте PIN из 4–8 цифр. Он нужен, чтобы менять "
+                + "служебные настройки мог только вы. Забыли — сброс данных программы."));
 
         final EditText pin1 = Ui.number(this, "PIN");
         final EditText pin2 = Ui.number(this, "повторите PIN");
@@ -108,56 +104,6 @@ public class SuperuserActivity extends Activity {
     // ---------- редактор ----------
 
     private void renderEditor() {
-        box.addView(Ui.h2(this, "Ссылки сообщества"));
-        box.addView(Ui.muted(this, "Эти ссылки видят все пользователи на главном экране. "
-                + "Пустая ссылка не показывается."));
-
-        for (final Link l : store.settings.links) {
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.VERTICAL);
-            row.setPadding(0, Ui.dp(this, 9), 0, Ui.dp(this, 9));
-
-            LinearLayout top = new LinearLayout(this);
-            top.setOrientation(LinearLayout.HORIZONTAL);
-            top.setGravity(Gravity.CENTER_VERTICAL);
-
-            TextView nm = Ui.body(this, C.linkKindName(l.kind) + " · " + l.title);
-            nm.setTypeface(nm.getTypeface(), android.graphics.Typeface.BOLD);
-            top.addView(nm, new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            top.addView(Ui.link(this, "изм.", v -> linkDialog(l)));
-            Button del = Ui.link(this, "×", v -> {
-                store.settings.links.remove(l);
-                store.save();
-                render();
-            });
-            del.setTextColor(Ui.dangerColor);
-            top.addView(del);
-            row.addView(top);
-
-            row.addView(Ui.muted(this, l.url.isEmpty() ? "ссылка не задана" : l.url));
-
-            final CheckBox on = new CheckBox(this);
-            on.setText("Показывать на главном");
-            on.setTextColor(Ui.textColor);
-            on.setChecked(l.visible);
-            on.setOnCheckedChangeListener((b, v) -> {
-                l.visible = v;
-                store.save();
-            });
-            row.addView(on);
-            box.addView(row);
-
-            android.view.View d = new android.view.View(this);
-            d.setBackgroundColor(Ui.strokeColor);
-            box.addView(d, new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, 1));
-        }
-
-        Button add = Ui.ghost(this, "+ Ссылка", v -> linkDialog(null));
-        Ui.addButton(box, add);
-
-        box.addView(Ui.divider(this));
         box.addView(Ui.h2(this, "Обновления"));
         box.addView(Ui.muted(this, "Адрес файла-описания обновлений (JSON). По умолчанию — репозиторий программы."));
         box.addView(Ui.row(this, "Сейчас", Updater.url(this)));
@@ -173,51 +119,7 @@ public class SuperuserActivity extends Activity {
         Button pin = Ui.ghost(this, "Сменить PIN", v -> changePin());
         Ui.addButton(box, pin);
 
-        box.addView(Ui.muted(this, "Ссылки хранятся в файле данных. При полном сбросе вернутся "
-                + "зашитые в программу значения."));
-    }
-
-    private void linkDialog(final Link existing) {
-        final Link l = existing == null ? new Link() : existing;
-
-        LinearLayout v = new LinearLayout(this);
-        v.setOrientation(LinearLayout.VERTICAL);
-        v.setPadding(Ui.dp(this, 20), Ui.dp(this, 8), Ui.dp(this, 20), 0);
-
-        final EditText title = Ui.text(this, "подпись, например «Канал в Telegram»");
-        title.setText(l.title);
-        v.addView(title);
-
-        final EditText url = Ui.text(this, "ссылка или номер телефона");
-        url.setText(l.url);
-        v.addView(url);
-
-        v.addView(Ui.muted(this, "Тип"));
-        final android.widget.RadioGroup rg = new android.widget.RadioGroup(this);
-        for (int i = 0; i < C.LINK_KINDS.length; i++) {
-            android.widget.RadioButton rb = new android.widget.RadioButton(this);
-            rb.setId(5000 + i);
-            rb.setText(C.linkKindName(C.LINK_KINDS[i]));
-            rb.setTextColor(Ui.textColor);
-            rg.addView(rb);
-            if (C.LINK_KINDS[i].equals(l.kind)) rg.check(5000 + i);
-        }
-        v.addView(rg);
-
-        Ui.dialog(this).setTitle(existing == null ? "Новая ссылка" : "Ссылка").setView(v)
-                .setNegativeButton("Отмена", null)
-                .setPositiveButton("Сохранить", (d, w) -> {
-                    String t = title.getText().toString().trim();
-                    String u = url.getText().toString().trim();
-                    if (t.isEmpty()) t = C.linkKindName(C.LINK_KINDS[rg.getCheckedRadioButtonId() - 5000]);
-                    l.title = t;
-                    l.url = u;
-                    l.kind = C.LINK_KINDS[rg.getCheckedRadioButtonId() - 5000];
-                    l.visible = !u.isEmpty();
-                    if (existing == null) store.settings.links.add(l);
-                    store.save();
-                    render();
-                }).show();
+        box.addView(Ui.muted(this, "Ссылки сообщества задаются разработчиком при сборке программы."));
     }
 
     private void updateUrlDialog() {

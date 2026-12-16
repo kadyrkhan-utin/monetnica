@@ -651,23 +651,8 @@ final class Store {
             s.cards = list;
         }
 
-        JSONArray links = o.optJSONArray("links");
-        if (links != null) {
-            ArrayList<Link> list = new ArrayList<>();
-            for (int i = 0; i < links.length(); i++) {
-                JSONObject lo = links.optJSONObject(i);
-                if (lo == null) continue;
-                Link l = new Link();
-                l.id = lo.optString("id", C.uid());
-                l.kind = lo.optString("kind", C.L_WHATSAPP);
-                l.title = lo.optString("title", "");
-                l.url = lo.optString("url", "");
-                l.builtIn = lo.optBoolean("builtIn", false);
-                l.visible = lo.optBoolean("visible", true);
-                list.add(l);
-            }
-            s.links = list;
-        }
+        // Ссылки сообщества задаются при сборке программы (метод defaults) и из файла не читаются.
+        // Позже значения может подставлять сервер.
 
         JSONArray curs = o.optJSONArray("currencies");
         if (curs != null) {

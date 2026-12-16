@@ -46,7 +46,6 @@ public class SettingsActivity extends Activity {
         tiles.add(tile("QR-код", "для оплаты пассажиром", QrSettingsActivity.class, null));
         tiles.add(tile("Оформление", "тема, масштаб, меню", SettingsLookActivity.class, null));
         tiles.add(tile("Данные", "выгрузить, загрузить", SettingsDataActivity.class, null));
-        tiles.add(tile("Соцсети", "ссылки сообщества", SettingsAboutActivity.class, "social"));
         tiles.add(tile("О программе", "версия, ошибки, обновление", SettingsAboutActivity.class, null));
 
         for (int i = 0; i < tiles.size(); i += 2) {

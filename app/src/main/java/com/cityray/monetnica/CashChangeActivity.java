@@ -32,6 +32,7 @@ public class CashChangeActivity extends Activity {
     private android.widget.TextView acceptedSumView;
     private android.widget.TextView givenSumView;
     private android.widget.TextView changeView;
+    private android.widget.TextView restView;
 
     private String currency = "KZT";
     private boolean settingKaspi;
@@ -154,6 +155,8 @@ public class CashChangeActivity extends Activity {
         givCard.addView(Ui.divider(this));
         givenSumView = Ui.body(this, "Сумма выданных: 0");
         givCard.addView(givenSumView);
+        restView = Ui.body(this, "Остаток сдачи: 0");
+        givCard.addView(restView);
         box.addView(givCard);
 
         // 5. Остаток на каспий пассажира.
@@ -162,7 +165,8 @@ public class CashChangeActivity extends Activity {
         kaspiField = Ui.number(this, "0");
         ks.addView(kaspiField);
         kaspiField.addTextChangedListener(kaspiWatch);
-        ks.addView(Ui.muted(this, "Подставляется разница: принятые минус выданные. Можно исправить."));
+        ks.addView(Ui.muted(this, "Подставляется остаток сдачи (нужно отдать минус выданные). "
+                + "Это сумма, выданная пассажиру через Каспий; можно исправить."));
         box.addView(ks);
 
         Double due = dueByCur.get(currency);
@@ -183,22 +187,25 @@ public class CashChangeActivity extends Activity {
 
     private void recalc() {
         if (dueField == null || kaspiField == null || acceptedTable == null || givenTable == null
-                || acceptedSumView == null || givenSumView == null || changeView == null) {
+                || acceptedSumView == null || givenSumView == null || changeView == null
+                || restView == null) {
             return;
         }
         double acc = acceptedTable.total();
         double giv = givenTable.total();
         double due = Fmt.parse(dueField.getText().toString());
-        double change = acc - due;
+        double need = Math.max(0, acc - due);      // нужно отдать сдачи
+        double rest = Math.max(0, need - giv);     // остаток сдачи — выдаётся через Каспий
 
         String sym = store.settings.symbol(currency);
         acceptedSumView.setText("Сумма принятых: " + Fmt.num(acc) + " " + sym);
         givenSumView.setText("Сумма выданных: " + Fmt.num(giv) + " " + sym);
-        changeView.setText(change > 0 ? Fmt.num(change) + " " + sym : "0 " + sym);
+        changeView.setText((need > 0 ? Fmt.num(need) : "0") + " " + sym);
+        restView.setText("Остаток сдачи: " + (rest > 0 ? Fmt.num(rest) : "0") + " " + sym);
 
         if (!kaspiManual.contains(currency)) {
             settingKaspi = true;
-            kaspiField.setText(Fmt.num(Math.max(0, acc - giv)));
+            kaspiField.setText(Fmt.num(rest));
             settingKaspi = false;
         }
     }

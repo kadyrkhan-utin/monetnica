@@ -26,15 +26,9 @@ public class SettingsAboutActivity extends Activity {
         render();
     }
 
-    private String section = "";
-
     private void render() {
-        section = getIntent().getStringExtra("section");
-        if (section == null) section = "";
-        boolean social = "social".equals(section);
-        box = Ui.screen(this, social ? "Соцсети" : "О программе", -1);
+        box = Ui.screen(this, "О программе", -1);
 
-        if (!social) {
         LinearLayout c = Ui.card(this);
         c.addView(Ui.h2(this, "Монетница " + Updater.currentName(this)));
         c.addView(Ui.muted(this, "Учёт смены таксиста: наличные по номиналам, Kaspi, Яндекс Про "
@@ -53,18 +47,6 @@ public class SettingsAboutActivity extends Activity {
         });
         Ui.addButton(c, ver);
         box.addView(c);
-        }
-
-        LinearLayout l = Ui.card(this);
-        l.addView(Ui.h2(this, "Ссылки сообщества"));
-        l.addView(Ui.muted(this, "Меняются только через служебный вход."));
-        for (Link link : store.settings.links) {
-            if (!link.visible) continue;
-            l.addView(Ui.row(this, link.title, link.url.isEmpty() ? "не задана" : link.url));
-        }
-        box.addView(l);
-
-        if (social) return;
 
         LinearLayout u = Ui.card(this);
         u.addView(Ui.h2(this, "Обновление программы"));

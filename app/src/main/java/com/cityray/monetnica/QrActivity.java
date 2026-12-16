@@ -76,7 +76,9 @@ public class QrActivity extends Activity {
 
     private void render() {
         Settings st = store.settings;
-        LinearLayout box = Ui.screen(this, "Оплата", -1);
+        final String payCardId = getIntent() == null ? null : getIntent().getStringExtra("cardId");
+        Card payCard = payCardId == null ? null : store.settings.cardById(payCardId);
+        LinearLayout box = Ui.screen(this, payCard == null ? "Оплата" : "Оплата · " + payCard.name, -1);
 
         boolean wantQr = st.qrShow != 1;
         boolean wantPhone = st.qrShow != 0 && !st.qrPhone.isEmpty();
@@ -89,6 +91,7 @@ public class QrActivity extends Activity {
             Button setup = Ui.button(this, "Открыть настройки",
                     v -> startActivity(new Intent(this, QrSettingsActivity.class)));
             Ui.addButton(box, setup);
+            addPayNext(box, payCardId);
             return;
         }
 
@@ -102,6 +105,7 @@ public class QrActivity extends Activity {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             box.addView(holder, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, (int) (screenH * 0.6)));
+            addPayNext(box, payCardId);
             return;
         }
 
@@ -133,6 +137,17 @@ public class QrActivity extends Activity {
             hint.setGravity(Gravity.CENTER);
             box.addView(hint);
         }
+        addPayNext(box, payCardId);
+    }
+
+    /** Оплата на карту: после показа QR — «Далее» к вводу сумм. */
+    private void addPayNext(LinearLayout box, final String cardId) {
+        if (cardId == null) return;
+        Button next = Ui.button(this, "Далее", v -> {
+            startActivity(new Intent(this, CardPayActivity.class).putExtra("cardId", cardId));
+            finish();
+        });
+        Ui.addButton(box, next);
     }
 
     /** Номер с подписью: подпись ставится над или под номером по настройке. */
