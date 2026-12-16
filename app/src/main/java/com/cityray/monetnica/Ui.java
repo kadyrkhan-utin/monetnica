@@ -216,7 +216,13 @@ final class Ui {
         sv.setFillViewport(true);
         final LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(pad(a), pad(a), pad(a), pad(a));
+        // На широком экране ГУ колонка не растягивается на всю ширину: текст читается легче.
+        int side = pad(a);
+        float wdp = a.getResources().getDisplayMetrics().widthPixels
+                / a.getResources().getDisplayMetrics().density;
+        int maxContent = 1040;
+        if (wdp > maxContent + 2 * side) side = Math.round((wdp - maxContent) / 2f);
+        box.setPadding(side, pad(a), side, pad(a));
         sv.addView(box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(sv, new LinearLayout.LayoutParams(
@@ -235,7 +241,7 @@ final class Ui {
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setBackgroundColor(cardBg);
-        bar.setPadding(dp(a, 8), dp(a, 6), dp(a, 8), dp(a, 6));
+        bar.setPadding(dp(a, 8), dp(a, 8), dp(a, 8), dp(a, 8));
         bar.setMinimumHeight(dp(a, car ? 76 : 56));
 
         if (back) {
@@ -269,7 +275,7 @@ final class Ui {
             gear.setColorFilter(onAccent);
             gear.setContentDescription("Настройки главной");
             gear.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-            gear.setPadding(dp(a, 6), dp(a, 6), dp(a, 6), dp(a, 6));
+            gear.setPadding(dp(a, 8), dp(a, 8), dp(a, 8), dp(a, 8));
             gear.setBackground(rounded(accentColor, 0, 40, a));
             gear.setOnClickListener(homeSettings);
             LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(
@@ -338,7 +344,7 @@ final class Ui {
             icon.setColorFilter(idx == active ? accentColor : mutedColor);
             int iconDp = car ? 30 : 22;
             LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(a, iconDp), dp(a, iconDp));
-            ilp.topMargin = dp(a, 6);
+            ilp.topMargin = dp(a, 8);
             ilp.gravity = Gravity.CENTER_HORIZONTAL;
             col.addView(icon, ilp);
 
@@ -504,11 +510,28 @@ final class Ui {
     }
 
     static TextView title(Context c, String s) {
-        return tv(c, s, text(24, 40), textColor, true);
+        TextView t = tv(c, s, text(24, 40), textColor, true);
+        heading(t);
+        return t;
     }
 
     static TextView h2(Context c, String s) {
-        return tv(c, s, text(Design.T_CARD_TITLE, Design.T_CARD_TITLE_CAR), textColor, true);
+        TextView t = tv(c, s, text(Design.T_CARD_TITLE, Design.T_CARD_TITLE_CAR), textColor, true);
+        heading(t);
+        return t;
+    }
+
+    /** Заголовок для TalkBack: пользователь может переходить между разделами. */
+    private static void heading(TextView t) {
+        if (android.os.Build.VERSION.SDK_INT < 28) return;
+        t.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host,
+                    android.view.accessibility.AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setHeading(true);
+            }
+        });
     }
 
     static TextView body(Context c, String s) {
@@ -554,8 +577,8 @@ final class Ui {
         v.setBackgroundColor(strokeColor);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(a, 1));
-        lp.topMargin = dp(a, 6);
-        lp.bottomMargin = dp(a, 6);
+        lp.topMargin = dp(a, 8);
+        lp.bottomMargin = dp(a, 8);
         v.setLayoutParams(lp);
         return v;
     }
@@ -629,8 +652,8 @@ final class Ui {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rl.topMargin = dp(a, 6);
-        rl.bottomMargin = dp(a, 6);
+        rl.topMargin = dp(a, 8);
+        rl.bottomMargin = dp(a, 8);
         r.setLayoutParams(rl);
         return r;
     }

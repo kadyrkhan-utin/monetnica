@@ -80,7 +80,7 @@ public class QuickFuelActivity extends Activity {
                 });
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
                         LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-                lp.rightMargin = Ui.dp(this, 6);
+                lp.rightMargin = Ui.dp(this, 8);
                 chips.addView(b, lp);
             }
             pick.addView(chips);

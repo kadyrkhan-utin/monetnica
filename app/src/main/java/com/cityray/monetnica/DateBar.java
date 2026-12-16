@@ -52,7 +52,7 @@ final class DateBar {
         wrap.setOrientation(LinearLayout.VERTICAL);
 
         TextView label = Ui.muted(a, "Период: " + title());
-        label.setPadding(0, 0, 0, Ui.dp(a, 6));
+        label.setPadding(0, 0, 0, Ui.dp(a, 8));
         wrap.addView(label);
 
         LinearLayout row = new LinearLayout(a);
@@ -70,7 +70,7 @@ final class DateBar {
                     sel ? 0 : Ui.strokeColor, Design.R_CHIP, a));
             b.setMinHeight(Ui.tap(a));
             b.setMinimumHeight(Ui.tap(a));
-            b.setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 6));
+            b.setPadding(0, Ui.dp(a, 8), 0, Ui.dp(a, 8));
             b.setOnClickListener(v -> {
                 applyPreset(p);
                 onChange.run();
@@ -84,7 +84,7 @@ final class DateBar {
 
         LinearLayout dates = new LinearLayout(a);
         dates.setOrientation(LinearLayout.HORIZONTAL);
-        dates.setPadding(0, Ui.dp(a, 6), 0, 0);
+        dates.setPadding(0, Ui.dp(a, 8), 0, 0);
         dates.setGravity(Gravity.CENTER_VERTICAL);
 
         Button fromBtn = Ui.link(a, "с: " + (from == 0 ? "начало" : Fmt.shortDate(from)), v -> {

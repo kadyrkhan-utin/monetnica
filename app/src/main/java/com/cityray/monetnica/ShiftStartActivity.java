@@ -326,7 +326,7 @@ public class ShiftStartActivity extends Activity {
         for (Card card : cards) {
             CardAmount ca = shift.cardOrCreate(card.id);
             TextView l = Ui.body(this, card.name);
-            l.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 4));
+            l.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 4));
             c.addView(l);
             EditText e = Ui.number(this, "на начало, ₸");
             if (ca.start > 0) e.setText(Fmt.num1(ca.start));

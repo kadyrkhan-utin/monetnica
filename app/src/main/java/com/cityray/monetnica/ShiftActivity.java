@@ -251,7 +251,7 @@ public class ShiftActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 6));
+        row.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
 
         LinearLayout info = new LinearLayout(this);
         info.setOrientation(LinearLayout.VERTICAL);
@@ -274,7 +274,7 @@ public class ShiftActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 6));
+        row.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
 
         LinearLayout info = new LinearLayout(this);
         info.setOrientation(LinearLayout.VERTICAL);

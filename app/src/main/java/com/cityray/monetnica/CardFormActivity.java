@@ -60,7 +60,7 @@ public class CardFormActivity extends Activity {
 
     private TextView label(String s) {
         TextView t = Ui.muted(this, s);
-        t.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 4));
+        t.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 4));
         return t;
     }
 }

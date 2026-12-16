@@ -102,7 +102,7 @@ public class SettingsMoneyActivity extends Activity {
         for (final Card card : st.cards) {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 6));
+            row.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
             row.setGravity(android.view.Gravity.CENTER_VERTICAL);
 
             final android.widget.CheckBox on = new android.widget.CheckBox(this);
@@ -178,7 +178,7 @@ public class SettingsMoneyActivity extends Activity {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            row.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 6));
+            row.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
 
             final android.widget.CheckBox on = new android.widget.CheckBox(this);
             on.setText(cur.code + " " + cur.symbol

@@ -152,7 +152,7 @@ public class SettingsLookActivity extends Activity {
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            lp.rightMargin = Ui.dp(this, 6);
+            lp.rightMargin = Ui.dp(this, 8);
             row.addView(b, lp);
         }
         c.addView(row);

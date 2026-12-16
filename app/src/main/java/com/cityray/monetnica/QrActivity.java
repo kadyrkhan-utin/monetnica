@@ -112,6 +112,7 @@ public class QrActivity extends Activity {
         if (bmp != null) {
             ImageView iv = new ImageView(this);
             iv.setImageBitmap(bmp);
+            iv.setContentDescription("QR-код для оплаты");
             iv.setAdjustViewBounds(true);
             iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
             LinearLayout holder = new LinearLayout(this);
@@ -157,7 +158,7 @@ public class QrActivity extends Activity {
         t.setGravity(Gravity.CENTER);
         t.setTextColor(Ui.textColor);
         t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD);
-        t.setPadding(Ui.dp(this, 4), Ui.dp(this, 10), Ui.dp(this, 4), Ui.dp(this, 10));
+        t.setPadding(Ui.dp(this, 4), Ui.dp(this, 12), Ui.dp(this, 4), Ui.dp(this, 12));
         t.setMaxTextSize(Ui.dp(this, Ui.car ? 150 : 96));
         t.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

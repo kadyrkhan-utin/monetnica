@@ -126,7 +126,7 @@ public class MainActivity extends Activity {
             head.setGravity(android.view.Gravity.CENTER_VERTICAL);
             TextView handle = Ui.body(this, "⠿");
             handle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 30 : 22);
-            handle.setPadding(0, 0, Ui.dp(this, 10), 0);
+            handle.setPadding(0, 0, Ui.dp(this, 12), 0);
             head.addView(handle);
             head.addView(Ui.h2(this, orderTitle(id)));
             row.addView(head);
@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
 
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            lp.bottomMargin = Ui.dp(this, 10);
+            lp.bottomMargin = Ui.dp(this, 12);
             box.addView(row, lp);
             dragBlocks.add(row);
         }
@@ -426,7 +426,7 @@ public class MainActivity extends Activity {
                         v -> startActivity(new Intent(this, ShiftStartActivity.class)));
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-                lp.topMargin = Ui.dp(this, 10);
+                lp.topMargin = Ui.dp(this, 12);
                 c.addView(cont, lp);
                 box.addView(c);
                 return;
@@ -438,7 +438,7 @@ public class MainActivity extends Activity {
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = Ui.dp(this, 10);
+            lp.topMargin = Ui.dp(this, 12);
             c.addView(start, lp);
             box.addView(c);
             return;
@@ -476,7 +476,7 @@ public class MainActivity extends Activity {
         });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = Ui.dp(this, 10);
+        lp.topMargin = Ui.dp(this, 12);
         c.addView(cont, lp);
         box.addView(c);
     }
@@ -518,7 +518,7 @@ public class MainActivity extends Activity {
             row.setOrientation(LinearLayout.HORIZONTAL);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
                     LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-            lp.rightMargin = Ui.dp(this, 10);
+            lp.rightMargin = Ui.dp(this, 12);
             row.addView(tiles.get(i), lp);
             if (i + 1 < tiles.size()) {
                 row.addView(tiles.get(i + 1), new LinearLayout.LayoutParams(0,
@@ -530,7 +530,7 @@ public class MainActivity extends Activity {
             }
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            rlp.bottomMargin = Ui.dp(this, 10);
+            rlp.bottomMargin = Ui.dp(this, 12);
             box.addView(row, rlp);
         }
     }
@@ -599,7 +599,7 @@ public class MainActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(android.view.Gravity.CENTER);
-        row.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 10));
+        row.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 12));
 
         if (showQr) {
             Button qr = Ui.button(this, "QR",
@@ -608,7 +608,7 @@ public class MainActivity extends Activity {
             int w = Ui.dp(this, Ui.car ? 110 : 84);
             LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(w,
                     Ui.tap(this));
-            qlp.rightMargin = Ui.dp(this, 10);
+            qlp.rightMargin = Ui.dp(this, 12);
             row.addView(qr, qlp);
         }
 
@@ -683,13 +683,13 @@ public class MainActivity extends Activity {
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
                     LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-            lp.rightMargin = i < names.length - 1 ? Ui.dp(this, 6) : 0;
+            lp.rightMargin = i < names.length - 1 ? Ui.dp(this, 8) : 0;
             tabs.addView(b, lp);
         }
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         tlp.topMargin = Ui.dp(this, 8);
-        tlp.bottomMargin = Ui.dp(this, 6);
+        tlp.bottomMargin = Ui.dp(this, 8);
         c.addView(tabs, tlp);
 
         Calc.Period p = Calc.period(store.shifts, store.settings, periodStart(periodMode), Long.MAX_VALUE);

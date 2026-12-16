@@ -147,7 +147,7 @@ public class CashActivity extends Activity {
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            lp.rightMargin = Ui.dp(this, 6);
+            lp.rightMargin = Ui.dp(this, 8);
             tabsRow.addView(b, lp);
         }
     }
@@ -227,7 +227,7 @@ public class CashActivity extends Activity {
             row.setGravity(Gravity.CENTER_VERTICAL);
             // Единая подложка: поле ввода и цифры читаются как одна конструкция.
             row.setBackground(Ui.rounded(Ui.fieldBg, Ui.strokeColor, Design.R_CARD, this));
-            row.setPadding(Ui.dp(this, 8), Ui.dp(this, 6), Ui.dp(this, 8), Ui.dp(this, 6));
+            row.setPadding(Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8));
 
             final EditText count = Ui.number(this, "0");
             count.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
@@ -269,7 +269,7 @@ public class CashActivity extends Activity {
             sums.put(d, sum);
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            rlp.topMargin = Ui.dp(this, 6);
+            rlp.topMargin = Ui.dp(this, 8);
             col.addView(row, rlp);
         }
         return col;
