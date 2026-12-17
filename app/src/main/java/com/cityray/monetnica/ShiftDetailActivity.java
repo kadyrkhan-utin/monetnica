@@ -130,11 +130,11 @@ public class ShiftDetailActivity extends Activity {
         LinearLayout c = Ui.card(this);
         c.addView(Ui.h2(this, title));
 
-        c.addView(Ui.body(this, "На начало смены итог: " + moneyFor(cur, startSum)));
+        c.addView(Ui.row(this, "На начало смены итог", moneyFor(cur, startSum)));
         String sb = breakdown(start, cur, notes);
         if (!sb.isEmpty()) c.addView(Ui.muted(this, sb));
 
-        c.addView(Ui.body(this, "На конец смены итог: " + moneyFor(cur, endSum)));
+        c.addView(Ui.row(this, "На конец смены итог", moneyFor(cur, endSum)));
         String eb = breakdown(end, cur, notes);
         if (!eb.isEmpty()) c.addView(Ui.muted(this, eb));
 
