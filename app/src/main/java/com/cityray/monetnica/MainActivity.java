@@ -462,8 +462,8 @@ public class MainActivity extends Activity {
     /** QR для оплаты и WhatsApp сообщества — по центру главной. Можно скрыть в настройках. */
     /** QR для оплаты — по центру главной. Можно скрыть в настройках. */
     /**
-     * Плитки главной: «Оплата от пассажира» появляется при начале смены, «Расходы» и «Заправка»
-     * видны всегда — до начала, во время и после завершения смены.
+     * Плитки главной: «Оплата от пассажира» показывается только при активной смене (не на паузе),
+     * «Расходы» и «Заправка» видны всегда — до начала, во время и после завершения смены.
      */
     private void quickDataRow() {
         final Shift active = store.activeShift();
@@ -473,7 +473,7 @@ public class MainActivity extends Activity {
         // Одной колонкой и одним стилем: смена, оплата, расходы, заправка.
         shiftTile(active);
 
-        if (active != null) {
+        if (active != null && !active.paused) {
             addMainTile("Оплата от пассажира", Fmt.money(r.incomeByRecords),
                     v -> startActivity(new Intent(this, PayActivity.class)));
         }
