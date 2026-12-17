@@ -1,8 +1,8 @@
 {
-  "versionCode": 50,
-  "versionName": "0.49",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.49.apk",
-  "sha256": "fe3c3747b077ab6095502438d0d04174e8f7ddffcf21056defdb9a4653a1b66b",
-  "notes": "0.49 — иконки нижнего меню крупнее; без подписей — по центру",
-  "sizeBytes": 202533
+  "versionCode": 51,
+  "versionName": "0.50",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.50.apk",
+  "sha256": "3e2094057719920b4d75d40b5b958c8bad9047e556bcd639fead64359e3ec96c",
+  "notes": "0.50 — кнопка оплаты от пассажира скрыта, пока смена на паузе",
+  "sizeBytes": 202553
 }
