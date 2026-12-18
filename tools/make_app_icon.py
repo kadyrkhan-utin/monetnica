@@ -3,8 +3,10 @@
 """
 Генерация иконки приложения «Монетница» из исходной картинки.
 
-Источник: design/icon/coin-source.jpg — золотая монета с тенге на тёмном фоне.
-Скрипт вырезает монету по кругу (тёмный фон становится прозрачным) и собирает:
+Источник: design/icon/coin-source.png — монета с чёрным тенге на прозрачном фоне.
+Если у картинки уже есть прозрачность, монета берётся как есть; если фон непрозрачный
+(старый design/icon/coin-source.jpg), монета вырезается по кругу.
+Скрипт собирает:
   * mipmap-*/ic_launcher.png         — обычная иконка (скруглённый квадрат);
   * mipmap-*/ic_launcher_round.png   — круглая иконка;
   * mipmap-*/ic_launcher_foreground.png — передний слой adaptive icon;
@@ -21,7 +23,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, "design", "icon", "coin-source.jpg")
+SRC = os.path.join(ROOT, "design", "icon", "coin-source.png")
 RES = os.path.join(ROOT, "app", "src", "main", "res")
 
 LEGACY = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
@@ -31,8 +33,23 @@ BACKGROUND_EDGE = (7, 12, 26)     # края — глубокая синева �
 
 
 def coin_image():
-    """Монета с прозрачным фоном, обрезанная по кругу."""
-    im = Image.open(SRC).convert("RGB")
+    """Монета с прозрачным фоном, квадратная."""
+    im = Image.open(SRC)
+    if im.mode in ("RGBA", "LA"):
+        alpha = im.convert("RGBA").getchannel("A")
+        if alpha.getextrema()[0] < 250:
+            # готовая прозрачная картинка: обрезаем пустые поля (шумовые пиксели не считаем)
+            visible = alpha.point(lambda v: 255 if v > 8 else 0)
+            box = visible.getbbox()
+            if box is None:
+                raise SystemExit("прозрачная картинка пустая")
+            crop = im.convert("RGBA").crop(box)
+            side = max(crop.size)
+            square = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+            square.alpha_composite(crop, ((side - crop.width) // 2, (side - crop.height) // 2))
+            return square
+
+    im = im.convert("RGB")
     px = np.asarray(im).astype(np.int16)
     r, g, b = px[..., 0], px[..., 1], px[..., 2]
     # золото: тёплые светлые пиксели; чёрные квадраты и знак тенге внутрь круга попадают сами
