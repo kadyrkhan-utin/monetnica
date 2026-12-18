@@ -1,8 +1,8 @@
 {
-  "versionCode": 54,
-  "versionName": "0.53",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.53.apk",
-  "sha256": "993a67e5595d712c09638091c6bad5bc8b9f6d11b2ac1d606fa940582c63ae5b",
-  "notes": "0.53 — новая иконка приложения: монета с тенге, адаптивная и круглая",
-  "sizeBytes": 611553
+  "versionCode": 55,
+  "versionName": "0.54",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.54.apk",
+  "sha256": "d960c9e54cab29ff6873e721148d98d256ac81fbab2fe7960e8f103e3345a7c0",
+  "notes": "0.54 — иконка с чёрным тенге на прозрачном фоне",
+  "sizeBytes": 614589
 }
