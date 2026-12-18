@@ -364,6 +364,56 @@ final class Calc {
         return "Оплачено ровно: " + Fmt.money(got);
     }
 
+    /** Доход смены по видам: купюры, монеты, карты, Яндекс. Чистая функция от смены и настроек. */
+    static final class Income {
+        final double notes;
+        final double coins;
+        final double cards;
+        final double yandexDiff;
+        final double withdrawn;
+        final double total;
+
+        Income(double notes, double coins, double cards,
+               double yandexDiff, double withdrawn, double total) {
+            this.notes = notes;
+            this.coins = coins;
+            this.cards = cards;
+            this.yandexDiff = yandexDiff;
+            this.withdrawn = withdrawn;
+            this.total = total;
+        }
+    }
+
+    /**
+     * Итог дохода: купюры + монеты + прибыль карт (без вывода Яндекса) + вывод Яндекса на карты.
+     * Остаток на балансе Яндекса в итог не входит: заработок Яндекса считаем только по выводу.
+     */
+    static Income income(Shift s, Settings st) {
+        Result r = shift(s, st);
+        double notes = 0, coins = 0;
+        for (Currency c : st.enabledCurrencies()) {
+            double[] v = r.cashByCurrency.get(c.code);
+            if (v == null) continue;
+            notes += (v[2] - v[0]) * c.rate;
+            coins += (v[3] - v[1]) * c.rate;
+        }
+
+        double cards = 0;
+        boolean kaspiCard = false;
+        for (Card card : st.enabledCards()) {
+            if (card.name != null && card.name.toLowerCase().contains("kaspi")) kaspiCard = true;
+            CardAmount ca = s.card(card.id);
+            if (ca != null) cards += ca.end - ca.start;
+        }
+        if (!kaspiCard) cards += s.kaspiEnd - s.kaspiStart;
+
+        double yandexDiff = s.balanceEnd - s.balanceStart;
+        double withdrawn = 0;
+        for (Withdrawal w : s.withdrawals) withdrawn += w.amount;
+        double total = notes + coins + cards + withdrawn;
+        return new Income(notes, coins, cards, yandexDiff, withdrawn, total);
+    }
+
     // ---------- расход топлива ----------
 
     static final class Cons {

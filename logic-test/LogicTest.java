@@ -26,6 +26,7 @@ public class LogicTest {
         testFillConsumption();
         testChange();
         testOffShiftExpense();
+        testIncome();
         testJsonRoundTrip();
 
         System.out.println();
@@ -246,6 +247,34 @@ public class LogicTest {
     }
 
     // ---------- топливо ----------
+
+    private static void testIncome() {
+        Settings st = Store.defaults();
+
+        Shift s = baseShift();
+        Card card = new Card();
+        card.id = "c1";
+        card.name = "Kaspi";
+        card.enabled = true;
+        st.cards.add(card);
+        CardAmount ca = s.cardOrCreate("c1");
+        ca.start = 1000;
+        ca.end = 1650;
+        Withdrawal w = new Withdrawal();
+        w.cardId = "c1";
+        w.amount = 9000;
+        s.withdrawals.add(w);
+        s.balanceStart = 200;
+        s.balanceEnd = 10000;
+
+        Calc.Income inc = Calc.income(s, st);
+        eq("прибыль купюрами", 15000, inc.notes);
+        eq("прибыль монетами", 0, inc.coins);
+        eq("прибыль картами без вывода", 650, inc.cards);
+        eq("разница баланса Яндекса", 9800, inc.yandexDiff);
+        eq("вывод с Яндекса", 9000, inc.withdrawn);
+        eq("итого доход по видам", 15000 + 650 + 9000, inc.total);
+    }
 
     private static void testChange() {
         Calc.Change c = Calc.change(5000, 3500, 1000);

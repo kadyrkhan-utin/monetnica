@@ -310,72 +310,13 @@ public class ShiftActivity extends Activity {
     // ---------- итог ----------
 
     private void renderClosed() {
-        Settings st = store.settings;
-        Calc.Result r = Calc.shift(shift, st);
-        Car car = st.carById(shift.carId);
-
         box.addView(Ui.muted(this, Fmt.dateTime(shift.startedAt) + " — " + Fmt.dateTime(shift.endedAt)));
-        if (car != null) box.addView(Ui.muted(this, car.title()));
-
-        LinearLayout profit = Ui.card(this);
-        profit.addView(Ui.h2(this, "Чистая прибыль"));
-        profit.addView(r.profit >= 0 ? Ui.bigAccent(this, Fmt.money(r.profit))
-                : Ui.bigDanger(this, Fmt.money(r.profit)));
-        profit.addView(Ui.muted(this, "Доход минус все расходы, удержания и комиссии"));
-        box.addView(profit);
-
-        LinearLayout odo = Ui.card(this);
-        odo.addView(Ui.h2(this, "Пробег"));
-        odo.addView(Ui.row(this, "Одометр на конец", String.valueOf((long) shift.odoEnd)));
-        odo.addView(Ui.row(this, "Пробег за смену", Fmt.km(r.distance)));
-        box.addView(odo);
-
-        LinearLayout inc = Ui.card(this);
-        inc.addView(Ui.h2(this, "Доход"));
-        inc.addView(Ui.row(this, "Наличными за смену", Fmt.money(r.cashRevenue)));
-        for (Currency cur : st.enabledCurrencies()) {
-            double[] v = r.cashByCurrency.get(cur.code);
-            if (v == null || (v[2] == 0 && v[3] == 0)) continue;
-            inc.addView(Ui.muted(this, "на руках " + cur.code + ": купюрами " + Fmt.num(v[2])
-                    + ", монетами " + Fmt.num(v[3]) + " " + cur.symbol));
-        }
-        boolean kaspiIsCard = false;
-        for (Card c : st.enabledCards()) if (c.name.toLowerCase().contains("kaspi")) kaspiIsCard = true;
-        if (!kaspiIsCard && (r.kaspi != 0 || shift.kaspiStart != 0 || shift.kaspiEnd != 0)) {
-            inc.addView(Ui.row(this, "Kaspi", Fmt.money(r.kaspi)));
-        }
-        inc.addView(Ui.row(this, "Из " + st.aggName, Fmt.money(r.appNet)));
-        inc.addView(Ui.divider(this));
-        inc.addView(Ui.row(this, "Всего доход", Fmt.money(r.revenue)));
-        box.addView(inc);
-
-        if (st.aggEnabled && (r.agg.hasData() || !shift.withdrawals.isEmpty())) {
-            box.addView(boxesCard(r));
-        }
-
-        LinearLayout exp = Ui.card(this);
-        exp.addView(Ui.h2(this, "Расходы"));
-        for (Expense e : shift.expenses) exp.addView(Ui.muted(this, e.name + " · " + Fmt.money(e.amount)));
-        if (shift.inDriver > 0) exp.addView(Ui.muted(this, "InDriver · " + Fmt.money(shift.inDriver)));
-        if (shift.expenses.isEmpty() && shift.inDriver <= 0) exp.addView(Ui.muted(this, "Расходов нет."));
-        exp.addView(Ui.divider(this));
-        exp.addView(Ui.row(this, "Всего расходов", Fmt.money(r.expensesTotal)));
-        box.addView(exp);
-
-        fuelBlock();
-
-        Button fuelBtn = Ui.ghost(this, "Добавить заправку", v -> addFuelDialog());
-        Ui.addButton(box, fuelBtn);
+        box.addView(Ui.title(this, "Смена закрыта"));
+        // Тот же разбор, что на шаге 7 мастера закрытия: одинаковый вид и те же расчёты.
+        ShiftReview.render(this, box, store, shift);
 
         Button done = Ui.button(this, "Готово", v -> finish());
         Ui.addButton(box, done);
-
-        Button del = Ui.danger(this, "Удалить смену", v -> Ui.confirm(this, "Удалить смену?",
-                "Смена и её заправки удалятся безвозвратно.", "Удалить", () -> {
-                    store.deleteShift(shift.id);
-                    finish();
-                }));
-        Ui.addButton(box, del);
     }
 
     /** Сборы агрегатора: всё, что забирает Яндекс, отдельным блоком. */

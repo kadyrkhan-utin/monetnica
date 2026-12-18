@@ -54,13 +54,7 @@ public class ShiftDetailActivity extends Activity {
         if (park != null) box.addView(Ui.muted(this, "Парк: " + park.name
                 + " · " + Fmt.num2(park.percent) + "%"));
 
-        LinearLayout total = Ui.card(this);
-        total.addView(Ui.h2(this, "Итог смены"));
-        total.addView(Ui.row(this, "Доход", Fmt.money2(r.revenue)));
-        total.addView(Ui.row(this, "Расходы", Fmt.money2(r.expensesTotal)));
-        total.addView(Ui.row(this, "Чистая прибыль", Fmt.money2(r.profit),
-                r.profit >= 0 ? Ui.accentColor : Ui.dangerColor));
-        box.addView(total);
+        ShiftReview.incomeCard(this, box, store, shift);
 
         odometerCard(r);
 

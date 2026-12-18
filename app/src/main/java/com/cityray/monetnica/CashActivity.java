@@ -152,10 +152,22 @@ public class CashActivity extends Activity {
         }
         java.util.Collections.sort(list, java.util.Collections.reverseOrder());
 
-        LinkedHashMap<Integer, Integer> values = editing != null
-                ? editing.denoms
-                : incomeMode ? new LinkedHashMap<Integer, Integer>()
-                : shift.cash(currency, end);
+        LinkedHashMap<Integer, Integer> values;
+        if (editing != null) {
+            values = editing.denoms;
+        } else if (incomeMode) {
+            values = new LinkedHashMap<Integer, Integer>();
+        } else if (end) {
+            // Конец смены начинаем с того, что посчитали в начале: водитель меняет только разницу.
+            LinkedHashMap<Integer, Integer> endMap = shift.cash(currency, true);
+            LinkedHashMap<Integer, Integer> startMap = shift.cash(currency, false);
+            values = new LinkedHashMap<>(endMap);
+            for (Map.Entry<Integer, Integer> e : startMap.entrySet()) {
+                if (!values.containsKey(e.getKey())) values.put(e.getKey(), e.getValue());
+            }
+        } else {
+            values = shift.cash(currency, false);
+        }
         // Номиналы, которых уже нет в настройках, не теряем, но только своего вида:
         // на шаге монет не должно появляться купюр и наоборот.
         for (Integer d : values.keySet()) {
