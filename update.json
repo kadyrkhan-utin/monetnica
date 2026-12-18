@@ -1,8 +1,8 @@
 {
-  "versionCode": 52,
-  "versionName": "0.51",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.51.apk",
-  "sha256": "47578a09eb868a1789d117b16fcc8d9af2318167d23c68acd7a5bc4702b2d9c8",
-  "notes": "0.51 — итоги купюр и монет в карточке смены справа",
-  "sizeBytes": 202553
+  "versionCode": 53,
+  "versionName": "0.52",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.52.apk",
+  "sha256": "e1abc18d4a0417285a546c9289556abd46e9f43de6fe62bee34d5ae28c98d30c",
+  "notes": "0.52 — шаг 7 и доход смены по видам, подсчёт купюр с начала смены",
+  "sizeBytes": 204157
 }
