@@ -1,8 +1,8 @@
 {
-  "versionCode": 55,
-  "versionName": "0.54",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.54.apk",
-  "sha256": "d960c9e54cab29ff6873e721148d98d256ac81fbab2fe7960e8f103e3345a7c0",
-  "notes": "0.54 — иконка с чёрным тенге на прозрачном фоне",
-  "sizeBytes": 614589
+  "versionCode": 56,
+  "versionName": "0.55",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.55.apk",
+  "sha256": "230b657aeceac03c9e438300adf016280abf45d13402ae8d0c22ead1775f4847",
+  "notes": "0.55 — приход наличных по номиналам и кнопка «Без сдачи»",
+  "sizeBytes": 615281
 }
