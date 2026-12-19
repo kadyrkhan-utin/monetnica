@@ -33,6 +33,11 @@ public class CashChangeActivity extends Activity {
     private android.widget.TextView givenSumView;
     private android.widget.TextView changeView;
     private android.widget.TextView restView;
+    private android.widget.TextView netView;
+    private LinearLayout givenCard;
+    private LinearLayout kaspiCard;
+    private Button noChangeButton;
+    private boolean noChange;
 
     private String currency = "KZT";
     private boolean settingKaspi;
@@ -142,32 +147,38 @@ public class CashChangeActivity extends Activity {
         ch.addView(Ui.h2(this, "Нужно отдать сдачи:"));
         changeView = Ui.bigAccent(this, "0");
         ch.addView(changeView);
+        netView = Ui.body(this, "Принято минус выдано: 0");
+        ch.addView(netView);
+        noChangeButton = Ui.ghost(this, "Без сдачи", v -> toggleNoChange());
+        Ui.addButton(ch, noChangeButton);
         box.addView(ch);
 
         // 4. Выданные сдачи.
-        LinearLayout givCard = Ui.card(this);
-        givCard.addView(Ui.h2(this, "Выданные сдачи:"));
+        givenCard = Ui.card(this);
+        givenCard.addView(Ui.h2(this, "Выданные сдачи:"));
         givenTable = new CashTable(this, store);
         givenTable.setListener(this::recalc);
         LinkedHashMap<Integer, Integer> givValues = givenMaps.get(currency);
-        givenTable.build(givCard, currency, givValues == null
+        givenTable.build(givenCard, currency, givValues == null
                 ? new LinkedHashMap<>() : givValues);
-        givCard.addView(Ui.divider(this));
+        givenCard.addView(Ui.divider(this));
         givenSumView = Ui.body(this, "Сумма выданных: 0");
-        givCard.addView(givenSumView);
+        givenCard.addView(givenSumView);
         restView = Ui.body(this, "Остаток сдачи: 0");
-        givCard.addView(restView);
-        box.addView(givCard);
+        givenCard.addView(restView);
+        box.addView(givenCard);
 
         // 5. Остаток на каспий пассажира.
-        LinearLayout ks = Ui.card(this);
-        ks.addView(Ui.h2(this, "Выдано на каспий пассажира:"));
+        kaspiCard = Ui.card(this);
+        kaspiCard.addView(Ui.h2(this, "Выдано на каспий пассажира:"));
         kaspiField = Ui.number(this, "0");
-        ks.addView(kaspiField);
+        kaspiCard.addView(kaspiField);
         kaspiField.addTextChangedListener(kaspiWatch);
-        ks.addView(Ui.muted(this, "Подставляется остаток сдачи (нужно отдать минус выданные). "
+        kaspiCard.addView(Ui.muted(this, "Подставляется остаток сдачи (нужно отдать минус выданные). "
                 + "Это сумма, выданная пассажиру через Каспий; можно исправить."));
-        box.addView(ks);
+        box.addView(kaspiCard);
+
+        applyNoChange();
 
         Double due = dueByCur.get(currency);
         if (due != null && due > 0) dueField.setText(Fmt.num(due));
@@ -188,11 +199,11 @@ public class CashChangeActivity extends Activity {
     private void recalc() {
         if (dueField == null || kaspiField == null || acceptedTable == null || givenTable == null
                 || acceptedSumView == null || givenSumView == null || changeView == null
-                || restView == null) {
+                || restView == null || netView == null) {
             return;
         }
         double acc = acceptedTable.total();
-        double giv = givenTable.total();
+        double giv = noChange ? 0 : givenTable.total();
         double due = Fmt.parse(dueField.getText().toString());
         Calc.Change res = Calc.change(acc, due, giv);
         double need = res.need;
@@ -203,12 +214,25 @@ public class CashChangeActivity extends Activity {
         givenSumView.setText("Сумма выданных: " + Fmt.num(giv) + " " + sym);
         changeView.setText((need > 0 ? Fmt.num(need) : "0") + " " + sym);
         restView.setText("Остаток сдачи: " + (rest > 0 ? Fmt.num(rest) : "0") + " " + sym);
+        netView.setText("Принято минус выдано: " + Fmt.num(Calc.cashNet(acc, giv)) + " " + sym);
 
         if (!kaspiManual.contains(currency)) {
             settingKaspi = true;
             kaspiField.setText(Fmt.num(rest));
             settingKaspi = false;
         }
+    }
+
+    private void toggleNoChange() {
+        noChange = !noChange;
+        applyNoChange();
+        recalc();
+    }
+
+    private void applyNoChange() {
+        if (givenCard != null) givenCard.setVisibility(noChange ? View.GONE : View.VISIBLE);
+        if (kaspiCard != null) kaspiCard.setVisibility(noChange ? View.GONE : View.VISIBLE);
+        if (noChangeButton != null) noChangeButton.setText(noChange ? "Со сдачей" : "Без сдачи");
     }
 
     private void storeInputs() {
@@ -224,15 +248,22 @@ public class CashChangeActivity extends Activity {
             Ui.toast(this, "Введите стоимость поездки");
             return;
         }
+        double acc = acceptedTable.total();
+        double giv = noChange ? 0 : givenTable.total();
+        double net = Calc.cashNet(acc, giv);
+        if (net <= 0) {
+            Ui.toast(this, "Введите принятые номиналы");
+            return;
+        }
         Payment p = new Payment();
         p.source = C.CASH;
         p.currency = currency;
-        p.amount = due;
+        p.amount = net;
         p.at = System.currentTimeMillis();
         shift.addPayment(p);
         store.save();
         Widgets.refresh(this);
-        Ui.toast(this, "Записано: " + Fmt.num(due) + " " + store.settings.symbol(currency));
+        Ui.toast(this, "Записано: " + Fmt.num(net) + " " + store.settings.symbol(currency));
         finish();
     }
 }

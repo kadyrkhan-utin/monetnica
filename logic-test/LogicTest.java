@@ -288,6 +288,10 @@ public class LogicTest {
         Calc.Change full = Calc.change(5000, 3500, 1500);
         eq("выдали всю сдачу — остаток 0", 0, full.rest);
 
+        eq("к записи 2000 − 280", 1720, Calc.cashNet(2000, 280));
+        eq("к записи 2000 − 250", 1750, Calc.cashNet(2000, 250));
+        eq("выдано больше принятого — не меньше нуля", 0, Calc.cashNet(1000, 1500));
+
         eq("недоплата картой", -200, Calc.cardDiff(1500, 1300));
         eq("чаевые картой", 100, Calc.cardDiff(1500, 1600));
         ok("текст недоплаты", Calc.cardDiffText(1500, 1300).startsWith("Вам не доплатили"));

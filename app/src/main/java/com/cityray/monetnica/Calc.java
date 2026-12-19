@@ -350,6 +350,11 @@ final class Calc {
         return new Change(accepted, need, rest);
     }
 
+    /** Сколько наличных остаётся у водителя: принятые минус выданные, не меньше нуля. */
+    static double cashNet(double accepted, double given) {
+        return Math.max(0, accepted - given);
+    }
+
     /** Разница оплаты картой: минус — недоплата, плюс — чаевые. */
     static double cardDiff(double due, double got) {
         return got - due;
