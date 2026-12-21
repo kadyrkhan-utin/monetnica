@@ -25,6 +25,8 @@ public class LogicTest {
         testPeriodConsumption();
         testFillConsumption();
         testChange();
+        testStartCashFromPrevious();
+        testStartMoney();
         testOffShiftExpense();
         testIncome();
         testJsonRoundTrip();
@@ -297,6 +299,46 @@ public class LogicTest {
         ok("текст недоплаты", Calc.cardDiffText(1500, 1300).startsWith("Вам не доплатили"));
         ok("текст чаевых", Calc.cardDiffText(1500, 1600).startsWith("Вам оставили чаевые"));
         ok("пустой текст без сумм", Calc.cardDiffText(0, 0).isEmpty());
+    }
+
+    private static void testStartCashFromPrevious() {
+        Shift previous = new Shift();
+        previous.cash("KZT", true).put(10000, 2);
+        previous.cash("KZT", true).put(5000, 1);
+        previous.cash("KZT", true).put(100, 4);
+
+        Shift next = new Shift();
+        next.inheritStartCash(previous);
+
+        eq("купюры прошлой смены в начале", 2, next.cash("KZT", false).get(10000));
+        eq("другие купюры прошлой смены в начале", 1, next.cash("KZT", false).get(5000));
+        eq("монеты прошлой смены в начале", 4, next.cash("KZT", false).get(100));
+
+        next.cash("KZT", false).put(10000, 5);
+        eq("копия не меняет прошлую смену", 2, previous.cash("KZT", true).get(10000));
+    }
+
+    private static void testStartMoney() {
+        Settings st = Store.defaults();
+        Shift s = new Shift();
+        s.cash("KZT", false).put(10000, 2);
+        Card card = new Card();
+        card.name = "Halyk";
+        st.cards.add(card);
+        s.cardOrCreate(card.id).start = 1500;
+        s.kaspiStart = 300;
+
+        Calc.Result r = Calc.shift(s, st);
+        eq("наличные на начало", 20000, r.cashStartSum);
+        eq("карты на начало", 1800, r.cardsStartSum);
+        eq("итого наличными и на картах на начало", 21800, r.startMoney);
+
+        Card kaspi = new Card();
+        kaspi.name = "Kaspi";
+        st.cards.add(kaspi);
+        s.cardOrCreate(kaspi.id).start = 100;
+        Calc.Result r2 = Calc.shift(s, st);
+        eq("Kaspi-карта заменяет старый остаток", 21600, r2.startMoney);
     }
 
     private static void testOffShiftExpense() throws Exception {

@@ -148,6 +148,7 @@ final class Store {
             s = new Shift();
             s.draft = true;
             s.startedAt = System.currentTimeMillis();
+            s.inheritStartCash(lastClosedShift());
             shifts.add(s);
         }
         return s;

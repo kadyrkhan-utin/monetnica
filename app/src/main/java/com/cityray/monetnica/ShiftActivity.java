@@ -132,6 +132,7 @@ public class ShiftActivity extends Activity {
         if (!kaspiCard && shift.kaspiStart > 0) {
             start.addView(Ui.row(this, "Kaspi на начало", Fmt.money2(shift.kaspiStart)));
         }
+        start.addView(Ui.row(this, "Итого наличными и на картах", Fmt.money2(rr.startMoney)));
         if (shift.balanceStart > 0) {
             start.addView(Ui.row(this, "Баланс " + st.aggName, Fmt.money2(shift.balanceStart)));
         }

@@ -281,6 +281,16 @@ class Shift {
         return m;
     }
 
+    /** Начало новой смены подставляет купюры и монеты, которые остались в конце прошлой. */
+    void inheritStartCash(Shift previous) {
+        if (previous == null) return;
+        cashStart.clear();
+        for (java.util.Map.Entry<String, LinkedHashMap<Integer, Integer>> e
+                : previous.cashEnd.entrySet()) {
+            cashStart.put(e.getKey(), new LinkedHashMap<>(e.getValue()));
+        }
+    }
+
     double kaspi = 0;          // переводы Kaspi за смену
     double kaspiStart = 0;     // «На Kaspi доступно» на начало
     double kaspiEnd = 0;       // «На Kaspi доступно» на конец

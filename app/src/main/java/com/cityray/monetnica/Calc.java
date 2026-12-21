@@ -185,6 +185,8 @@ final class Calc {
 
     static final class Result {
         double cashStartSum, cashEndSum, cashCashOut, cashRevenue;
+        /** Деньги на начало: наличные (все валюты в тенге) + карты. */
+        double cardsStartSum, startMoney;
         double kaspi, kaspiDelta, appNet;
         double revenue;
         double expensesOther, expensesTotal;
@@ -229,6 +231,18 @@ final class Calc {
         }
         r.cashCashOut = expensesCash(s);
         r.cashRevenue = r.cashEndSum - r.cashStartSum + r.cashCashOut;
+
+        boolean kaspiCard = false;
+        double cardsStart = 0;
+        for (Card card : st.enabledCards()) {
+            CardAmount ca = s.card(card.id);
+            if (ca == null) continue;
+            if (card.name != null && card.name.toLowerCase().contains("kaspi")) kaspiCard = true;
+            cardsStart += ca.start;
+        }
+        if (!kaspiCard) cardsStart += s.kaspiStart;
+        r.cardsStartSum = cardsStart;
+        r.startMoney = r.cashStartSum + cardsStart;
 
         for (Currency c : st.enabledCurrencies()) {
             r.cashIncomeKzt += s.cashIncomeSum(c.code) * c.rate;
