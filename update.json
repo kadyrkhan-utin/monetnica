@@ -1,8 +1,8 @@
 {
-  "versionCode": 57,
-  "versionName": "0.56",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.56.apk",
-  "sha256": "ed43f63b1961def9b3195a2459de5ba3282883042e4c30fb6b6ac7dd3c7f9931",
-  "notes": "0.56 — начало смены подставляет номиналы прошлой смены и показывает итог на начало",
-  "sizeBytes": 615565
+  "versionCode": 58,
+  "versionName": "0.57",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.57.apk",
+  "sha256": "542e90bee0d8e8ed6983c22d2566f054a0fc2d6c0b5d53e61191071c2870690e",
+  "notes": "0.57 — чистая прибыль без заправки с баланса Яндекс Про",
+  "sizeBytes": 616121
 }
