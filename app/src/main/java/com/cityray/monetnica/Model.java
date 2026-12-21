@@ -405,6 +405,8 @@ class Settings {
     double aggPark = 2;
     double aggSocial = 4;
     double aggWithdraw = 1.1;
+    /** При включённом чекбоксе заправка с баланса агрегатора не уменьшает чистую прибыль. */
+    boolean excludeAggFuelFromProfit = true;
 
     double commissionPercent = 0; // старый режим
 

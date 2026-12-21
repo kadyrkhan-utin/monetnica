@@ -187,6 +187,8 @@ final class Calc {
         double cashStartSum, cashEndSum, cashCashOut, cashRevenue;
         /** Деньги на начало: наличные (все валюты в тенге) + карты. */
         double cardsStartSum, startMoney;
+        /** Заправки, оплаченные с баланса агрегатора (входят в расходы). */
+        double aggFuel;
         double kaspi, kaspiDelta, appNet;
         double revenue;
         double expensesOther, expensesTotal;
@@ -213,6 +215,12 @@ final class Calc {
         boolean recordsMode;
         java.util.LinkedHashMap<String, Double> cardIncome = new java.util.LinkedHashMap<>();
         boolean hasData;
+    }
+
+    /** Чистая прибыль с учётом настройки: заправку с баланса агрегатора можно не вычитать. */
+    static double netProfit(double income, Result r, Settings st) {
+        return income - r.expensesTotal
+                + (st != null && st.excludeAggFuelFromProfit ? r.aggFuel : 0);
     }
 
     static Result shift(Shift s, Settings st) {
@@ -269,7 +277,6 @@ final class Calc {
             // Владелец считает заработок по записям приходов, а не по разнице остатков:
             // остаток на руках включает свои деньги, которые он внёс на старте.
             r.revenue = r.incomeByRecords;
-            r.profit = r.revenue - r.expensesTotal;
         }
 
         r.kaspi = s.kaspi;
@@ -289,7 +296,11 @@ final class Calc {
         // Комиссия за вывод не входит в расходы: она уже внутри баланса агрегатора,
         // поэтому показывается отдельным блоком «Сборы», а не второй раз в прибыли.
         r.expensesTotal = r.expensesOther + r.inDriver;
-        r.profit = r.revenue - r.expensesTotal;
+        r.aggFuel = 0;
+        for (Expense e : s.expenses) {
+            if (e.system && C.AGG_BALANCE.equals(e.source)) r.aggFuel += e.amount;
+        }
+        r.profit = netProfit(r.revenue, r, st);
 
         r.distance = Math.max(0, s.odoEnd - s.odoStart);
         for (Pause p : s.pauses) r.pausedDistance += p.distance();

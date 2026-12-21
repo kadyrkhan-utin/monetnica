@@ -370,6 +370,7 @@ final class Store {
         o.put("aggPark", s.aggPark);
         o.put("aggSocial", s.aggSocial);
         o.put("aggWithdraw", s.aggWithdraw);
+        o.put("excludeAggFuelFromProfit", s.excludeAggFuelFromProfit);
         o.put("commissionPercent", s.commissionPercent);
         o.put("communityUrl", s.communityUrl);
         o.put("superPin", s.superPin);
@@ -512,6 +513,7 @@ final class Store {
         s.aggPark = o.optDouble("aggPark", s.aggPark);
         s.aggSocial = o.optDouble("aggSocial", s.aggSocial);
         s.aggWithdraw = o.optDouble("aggWithdraw", s.aggWithdraw);
+        s.excludeAggFuelFromProfit = o.optBoolean("excludeAggFuelFromProfit", true);
         s.commissionPercent = o.optDouble("commissionPercent", 0);
         s.communityUrl = o.optString("communityUrl", "");
         s.superPin = o.optString("superPin", "");

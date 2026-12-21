@@ -61,6 +61,23 @@ public class SettingsMoneyActivity extends Activity {
         Button edit = Ui.ghost(this, "Изменить ставки", v -> ratesDialog());
         Ui.addButton(c, edit);
         box.addView(c);
+
+        LinearLayout profit = Ui.card(this);
+        profit.addView(Ui.h2(this, "Чистая прибыль"));
+        final android.widget.CheckBox withoutFuel = new android.widget.CheckBox(this);
+        withoutFuel.setText("Не вычитать заправку с баланса «" + st.aggName + "» из чистой прибыли");
+        withoutFuel.setTextColor(Ui.textColor);
+        withoutFuel.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Ui.car ? 24 : 16);
+        withoutFuel.setChecked(st.excludeAggFuelFromProfit);
+        withoutFuel.setOnCheckedChangeListener((b, v) -> {
+            st.excludeAggFuelFromProfit = v;
+            store.save();
+        });
+        profit.addView(withoutFuel);
+        profit.addView(Ui.muted(this, "Если включено, заправки с баланса «" + st.aggName
+                + "» не уменьшают чистую прибыль. Расходы при этом не меняются. "
+                + "Снимите галочку, чтобы считать как раньше."));
+        box.addView(profit);
         }
 
         if (sec("parks")) {

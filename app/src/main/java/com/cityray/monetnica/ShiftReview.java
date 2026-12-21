@@ -255,7 +255,11 @@ final class ShiftReview {
         c.addView(Ui.row(a, "Итого доход", Fmt.money2(inc.total),
                 inc.total >= 0 ? Ui.accentColor : Ui.dangerColor));
         c.addView(Ui.row(a, "Расходы", Fmt.money2(r.expensesTotal)));
-        double profit = inc.total - r.expensesTotal;
+        if (st.excludeAggFuelFromProfit && r.aggFuel > 0) {
+            c.addView(Ui.muted(a, "Заправка с баланса " + st.aggName
+                    + " не вычитается из прибыли: " + Fmt.money2(r.aggFuel)));
+        }
+        double profit = Calc.netProfit(inc.total, r, st);
         c.addView(Ui.row(a, "Чистая прибыль", Fmt.money2(profit),
                 profit >= 0 ? Ui.accentColor : Ui.dangerColor));
         box.addView(c);

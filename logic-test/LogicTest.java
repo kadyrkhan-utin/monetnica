@@ -27,6 +27,7 @@ public class LogicTest {
         testChange();
         testStartCashFromPrevious();
         testStartMoney();
+        testAggFuelProfit();
         testOffShiftExpense();
         testIncome();
         testJsonRoundTrip();
@@ -341,6 +342,39 @@ public class LogicTest {
         eq("Kaspi-карта заменяет старый остаток", 21600, r2.startMoney);
     }
 
+    private static void testAggFuelProfit() {
+        Settings st = Store.defaults();
+        st.aggEnabled = false;
+        st.commissionPercent = 20;
+
+        Shift s = baseShift();
+        Expense fuel = new Expense();
+        fuel.name = "Топливо: Бензин";
+        fuel.category = C.CAR;
+        fuel.amount = 5000;
+        fuel.source = C.AGG_BALANCE;
+        fuel.system = true;
+        s.expenses.add(fuel);
+
+        Expense other = new Expense();
+        other.name = "Прочее";
+        other.category = C.CAR;
+        other.amount = 1000;
+        other.source = C.AGG_BALANCE;
+        other.system = false;
+        s.expenses.add(other);
+
+        st.excludeAggFuelFromProfit = false;
+        Calc.Result off = Calc.shift(s, st);
+        st.excludeAggFuelFromProfit = true;
+        Calc.Result on = Calc.shift(s, st);
+
+        ok("по умолчанию заправка с баланса не вычитается", Store.defaults().excludeAggFuelFromProfit);
+        eq("заправка с баланса найдена", 5000, on.aggFuel);
+        eq("расходы не зависят от настройки", off.expensesTotal, on.expensesTotal);
+        eq("прибыль без заправки с баланса выше", off.profit + 5000, on.profit);
+    }
+
     private static void testOffShiftExpense() throws Exception {
         Settings st = new Settings();
         ArrayList<Shift> shifts = new ArrayList<>();
@@ -472,6 +506,7 @@ public class LogicTest {
         st.fuelMode = C.FUEL_LAMP;
         st.uiScale = 1.3f;
         st.orientation = "landscape";
+        st.excludeAggFuelFromProfit = false;
         st.notes.clear();
         st.notes.add(20000);
         st.notes.add(10000);
@@ -521,6 +556,7 @@ public class LogicTest {
         eq("ссылка сохранилась", "https://chat.whatsapp.com/test", d.settings.communityUrl);
         eq("масштаб сохранился", 1.3, d.settings.uiScale);
         eq("ориентация сохранилась", "landscape", d.settings.orientation);
+        ok("настройка прибыли сохранилась", !d.settings.excludeAggFuelFromProfit);
         eq("купюры сохранились", 2, d.settings.notes.size());
         eq("парков", 1, d.settings.parks.size());
         eq("не выведено у парка", 1000, d.settings.parks.get(0).unwithdrawn);
