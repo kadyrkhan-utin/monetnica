@@ -121,7 +121,8 @@ final class YandexTripForm {
     private static double amountValue(EditText field) {
         double value = Fmt.parse(field.getText() == null ? "" : field.getText().toString());
         if (value <= 0) return 0;
-        return Math.round(value * 100.0) / 100.0;
+        double rounded = Math.round(value * 100.0) / 100.0;
+        return rounded > 0 ? rounded : 0;
     }
 
     private static void saveTrip(Store store, Shift shift, YandexTrip trip,
