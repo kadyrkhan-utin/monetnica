@@ -1,8 +1,8 @@
 {
-  "versionCode": 58,
-  "versionName": "0.57",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.57.apk",
-  "sha256": "542e90bee0d8e8ed6983c22d2566f054a0fc2d6c0b5d53e61191071c2870690e",
-  "notes": "0.57 — чистая прибыль без заправки с баланса Яндекс Про",
-  "sizeBytes": 616121
+  "versionCode": 59,
+  "versionName": "0.58",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.58.apk",
+  "sha256": "af2a61a42d3df312d24841fde5b33e86d03828f6056a34549ebd2a3883fcf209",
+  "notes": "0.58 — поездки Яндекс Про: счётчик, список и проверка",
+  "sizeBytes": 622457
 }
