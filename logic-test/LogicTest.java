@@ -28,6 +28,7 @@ public class LogicTest {
         testStartCashFromPrevious();
         testStartMoney();
         testAggFuelProfit();
+        testYandexTrips();
         testOffShiftExpense();
         testIncome();
         testJsonRoundTrip();
@@ -375,6 +376,38 @@ public class LogicTest {
         eq("прибыль без заправки с баланса выше", off.profit + 5000, on.profit);
     }
 
+    private static void testYandexTrips() {
+        Settings st = Store.defaults();
+        Shift s = baseShift();
+        Calc.Result before = Calc.shift(s, st);
+
+        YandexTrip a = new YandexTrip();
+        a.at = 1000;
+        a.amount = 1000.10;
+        s.yandexTrips.add(a);
+        YandexTrip b = new YandexTrip();
+        b.at = 2000;
+        b.amount = 2000.20;
+        s.yandexTrips.add(b);
+
+        eq("поездок Яндекс", 2, Calc.yandexTripsCount(s));
+        eq("сумма поездок Яндекс", 3000.30, Calc.yandexTripsSum(s));
+
+        Calc.Result after = Calc.shift(s, st);
+        eq("поездки не меняют доход", before.revenue, after.revenue);
+        eq("поездки не меняют прибыль", before.profit, after.profit);
+
+        double gross = Calc.yandexTripsSum(s);
+        double expectedNet = gross * (1 - (st.aggService + st.aggVat + st.aggPark + st.aggSocial) / 100.0);
+        eq("расчётное начисление по комиссиям", expectedNet,
+                Calc.aggForGross(s, st, gross).netCalc);
+
+        s.aggGross = 3000;
+        s.aggNetFact = 2400;
+        eq("разница оплаты от пассажиров", 0.30, Calc.yandexGrossDiff(s));
+        eq("разница начисления на баланс", 2400 - expectedNet, Calc.yandexNetDiff(s, st));
+    }
+
     private static void testOffShiftExpense() throws Exception {
         Settings st = new Settings();
         ArrayList<Shift> shifts = new ArrayList<>();
@@ -530,6 +563,12 @@ public class LogicTest {
         ca.end = 777;
         s.cardAmounts.add(ca);
 
+        YandexTrip yt = new YandexTrip();
+        yt.id = "yt-1";
+        yt.at = 123456789L;
+        yt.amount = 4321.55;
+        s.yandexTrips.add(yt);
+
         FuelEntry f = new FuelEntry();
         f.id = "f-1";
         f.shiftId = "s-1";
@@ -569,6 +608,9 @@ public class LogicTest {
         eq("kaspi доступно", 12345, s2.kaspiEnd);
         eq("выведено с баланса", 4090, s2.aggWithdrawn);
         eq("остаток на карте", 777, s2.cardAmounts.get(0).end);
+        eq("поездок Яндекс после чтения", 1, s2.yandexTrips.size());
+        eq("сумма поездки после чтения", 4321.55, s2.yandexTrips.get(0).amount);
+        ok("время поездки сохранилось", s2.yandexTrips.get(0).at == 123456789L);
         eq("парк сохранён", p.id, s2.parkId);
 
         Settings st2 = d.settings;

@@ -142,11 +142,11 @@ final class Calc {
         }
     }
 
-    static Agg agg(Shift s, Settings st) {
+    /** Удержания агрегатора по заданной сумме оплаты: база для факта и расчёта по поездкам. */
+    static Agg aggForGross(Shift s, Settings st, double gross) {
         Agg a = new Agg();
         a.enabled = st.aggEnabled;
-        a.gross = s.aggGross;
-        a.balanceEnd = s.balanceEnd;
+        a.gross = gross;
 
         Park park = st.parkById(s.parkId);
         double parkPercent = park != null ? park.percent : st.aggPark;
@@ -158,6 +158,15 @@ final class Calc {
         a.deductions = a.service + a.vat + a.park + a.social;
         a.netCalc = a.gross - a.deductions;
 
+        a.parkName = park == null ? "" : park.name;
+        a.parkPercent = parkPercent;
+        return a;
+    }
+
+    static Agg agg(Shift s, Settings st) {
+        Agg a = aggForGross(s, st, s.aggGross);
+        a.balanceEnd = s.balanceEnd;
+
         a.netFact = s.aggNetFact;
         a.net = a.netFact > 0 ? a.netFact : a.netCalc;
         a.diff = a.netFact > 0 ? a.netFact - a.netCalc : 0;
@@ -165,10 +174,31 @@ final class Calc {
         a.withdrawn = s.aggWithdrawn;
         a.withdrawFee = a.withdrawn * st.aggWithdraw / 100.0;
         a.payout = a.withdrawn - a.withdrawFee;
-
-        a.parkName = park == null ? "" : park.name;
-        a.parkPercent = parkPercent;
         return a;
+    }
+
+    // ---------- поездки Яндекс Про: справочный счётчик ----------
+
+    static int yandexTripsCount(Shift s) {
+        return s == null ? 0 : s.yandexTrips.size();
+    }
+
+    static double yandexTripsSum(Shift s) {
+        double sum = 0;
+        if (s != null) for (YandexTrip t : s.yandexTrips) sum += t.amount;
+        return sum;
+    }
+
+    /** Сумма введённых поездок минус оплата от пассажиров. */
+    static double yandexGrossDiff(Shift s) {
+        return yandexTripsSum(s) - (s == null ? 0 : s.aggGross);
+    }
+
+    /** «Начислено на баланс» из Яндекса минус расчёт по комиссиям от суммы поездок. */
+    static double yandexNetDiff(Shift s, Settings st) {
+        if (s == null) return 0;
+        double expected = aggForGross(s, st, yandexTripsSum(s)).netCalc;
+        return s.aggNetFact - expected;
     }
 
     // ---------- километр ----------

@@ -315,6 +315,9 @@ class Shift {
     /** Все приходы за смену: каждая запись отдельно, чтобы её можно было проверить и поправить. */
     ArrayList<Payment> payments = new ArrayList<>();
 
+    /** Поездки, оплаченные картой на кошелёк Яндекс Про: справочный счётчик для проверки. */
+    ArrayList<YandexTrip> yandexTrips = new ArrayList<>();
+
     /** Остановки смены: «сойти с линии» и вернуться, чтобы отделить личный пробег. */
     ArrayList<Pause> pauses = new ArrayList<>();
     boolean paused;
@@ -532,6 +535,13 @@ class Payment {
     double amount = 0;
     LinkedHashMap<Integer, Integer> denoms = new LinkedHashMap<>();
 }
+/** Оплата поездки Яндекс Про до удержаний. В доход смены не входит. */
+class YandexTrip {
+    String id = C.uid();
+    long at = System.currentTimeMillis();
+    double amount = 0;
+}
+
 /** Остановка смены: на каком одометре сошли с линии и на каком вернулись. */
 class Pause {
     long fromAt = System.currentTimeMillis();

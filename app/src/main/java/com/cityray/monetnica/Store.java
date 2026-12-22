@@ -730,6 +730,16 @@ final class Store {
         for (Payment p : s.payments) pays.put(payToJson(p));
         o.put("payments", pays);
 
+        JSONArray yandexTrips = new JSONArray();
+        for (YandexTrip t : s.yandexTrips) {
+            JSONObject to = new JSONObject();
+            to.put("id", t.id);
+            to.put("at", t.at);
+            to.put("amount", t.amount);
+            yandexTrips.put(to);
+        }
+        o.put("yandexTrips", yandexTrips);
+
         JSONArray paus = new JSONArray();
         for (Pause pa : s.pauses) {
             JSONObject po = new JSONObject();
@@ -849,6 +859,19 @@ final class Store {
             for (int i = 0; i < pays.length(); i++) {
                 JSONObject po = pays.optJSONObject(i);
                 if (po != null) s.payments.add(payFrom(po));
+            }
+        }
+
+        JSONArray yandexTrips = o.optJSONArray("yandexTrips");
+        if (yandexTrips != null) {
+            for (int i = 0; i < yandexTrips.length(); i++) {
+                JSONObject to = yandexTrips.optJSONObject(i);
+                if (to == null) continue;
+                YandexTrip t = new YandexTrip();
+                t.id = to.optString("id", t.id);
+                t.at = to.optLong("at", 0);
+                t.amount = to.optDouble("amount", 0);
+                s.yandexTrips.add(t);
             }
         }
 

@@ -114,6 +114,11 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".YandexTripsActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden|uiMode" />
+
+        <activity
             android:name=".IncomeDetailActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden|uiMode" />

@@ -195,6 +195,7 @@ public class ShiftActivity extends Activity {
             row.setOrientation(LinearLayout.HORIZONTAL);
         }
         box.addView(row);
+        addYandexBalanceCard(st);
         box.addView(Ui.h2(this, "Расход"));
         row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -211,6 +212,22 @@ public class ShiftActivity extends Activity {
         });
         Ui.addButton(end, close);
         box.addView(end);
+    }
+
+    /** Справочный «Баланс Яндекс Про» в блоке «Доход». */
+    private void addYandexBalanceCard(final Settings st) {
+        final LinearLayout c = Ui.card(this);
+        c.addView(Ui.h2(this, YandexUi.balanceTitle(st)));
+        YandexUi.summaryRows(this, c, shift, st, false);
+        c.addView(Ui.muted(this, "Справочно: в доход и прибыль смены не входит."));
+        if (!shift.paused) {
+            Button add = Ui.button(this, "Поездка Яндекс", v ->
+                    YandexTripForm.addAmountOnly(this, store, shift, this::render));
+            Ui.addButton(c, add);
+        }
+        c.addView(Ui.muted(this, "Нажмите, чтобы открыть список поездок."));
+        c.setOnClickListener(v -> YandexUi.startList(this, shift));
+        box.addView(c);
     }
 
     private void addTile(LinearLayout row, String title, String value, final Runnable action) {

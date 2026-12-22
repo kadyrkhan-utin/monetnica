@@ -304,6 +304,12 @@ public class ShiftDetailActivity extends Activity {
         LinearLayout c = Ui.card(this);
         c.addView(Ui.h2(this, "Записи приходов"));
         c.addView(Ui.muted(this, "всего " + shift.payments.size() + " записей"));
+
+        LinearLayout yandex = YandexUi.compactSummary(this, shift, st);
+        yandex.setOnClickListener(v -> YandexUi.startList(this, shift));
+        c.addView(yandex);
+        if (!shift.payments.isEmpty()) c.addView(Ui.divider(this));
+
         for (Payment p : shift.payments) {
             String where = C.CASH.equals(p.source) ? "наличные" : cardName(p.cardId);
             c.addView(Ui.row(this, where, Fmt.money2(p.amount)));

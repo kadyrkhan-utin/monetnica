@@ -82,7 +82,7 @@ public class IncomeJournalActivity extends Activity {
                         s.kaspi, "kaspi"));
             }
 
-            c.addView(row(s, st.aggName + ": начислено на баланс", s.aggNetFact, "agg"));
+            c.addView(yandexTripsRow(s, st));
 
             LinkedHashMap<String, Double> byCard = new LinkedHashMap<>();
             for (Withdrawal w : s.withdrawals) {
@@ -98,6 +98,24 @@ public class IncomeJournalActivity extends Activity {
 
             box.addView(c);
         }
+    }
+
+    /** Поездки Яндекс Про: количество и сумма; список и правка начисления — отсюда. */
+    private LinearLayout yandexTripsRow(final Shift s, final Settings st) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        r.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
+
+        String text = st.aggName + ": поездки · " + Calc.yandexTripsCount(s) + " зап. · "
+                + Fmt.money2(Calc.yandexTripsSum(s));
+        r.addView(Ui.body(this, text), new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        r.addView(Ui.link(this, "начислено",
+                v -> edit(s, st.aggName + ": начислено на баланс", s.aggNetFact, "agg")));
+        r.addView(Ui.link(this, "открыть", v -> YandexUi.startList(this, s)));
+        r.setOnClickListener(v -> YandexUi.startList(this, s));
+        return r;
     }
 
     private int countWithdrawals(Shift s, String cardId) {
