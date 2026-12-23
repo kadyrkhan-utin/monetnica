@@ -1,8 +1,8 @@
 {
-  "versionCode": 59,
-  "versionName": "0.58",
-  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.58.apk",
-  "sha256": "af2a61a42d3df312d24841fde5b33e86d03828f6056a34549ebd2a3883fcf209",
-  "notes": "0.58 — поездки Яндекс Про: счётчик, список и проверка",
-  "sizeBytes": 622457
+  "versionCode": 60,
+  "versionName": "0.59",
+  "url": "https://raw.githubusercontent.com/kadyrkhan-utin/monetnica/main/apk/Monetnica-0.59.apk",
+  "sha256": "3e9435c97fda34cb177a7a3e54009bcf7b0d60896061615bdafb56e07cf6ef61",
+  "notes": "0.59 — одометр, км и топливо по заявке, перенос Яндекс-поездки в оплату",
+  "sizeBytes": 627545
 }
