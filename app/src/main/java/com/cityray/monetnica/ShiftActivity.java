@@ -415,7 +415,8 @@ public class ShiftActivity extends Activity {
             i = new Intent(this, CashActivity.class)
                     .putExtra("shiftId", shift.id)
                     .putExtra("mode", "income")
-                    .putExtra("part", "all");
+                    .putExtra("part", "all")
+                    .putExtra("tripCalc", true);
         }
         startActivity(i);
     }

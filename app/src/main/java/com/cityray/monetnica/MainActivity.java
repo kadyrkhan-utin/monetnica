@@ -645,7 +645,8 @@ public class MainActivity extends Activity {
             i = new Intent(this, CashActivity.class)
                     .putExtra("shiftId", active.id)
                     .putExtra("mode", "income")
-                    .putExtra("part", "all");
+                    .putExtra("part", "all")
+                    .putExtra("tripCalc", true);
         }
         startActivity(i);
     }
