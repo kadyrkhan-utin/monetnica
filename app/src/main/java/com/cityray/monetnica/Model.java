@@ -410,6 +410,8 @@ class Settings {
     double aggWithdraw = 1.1;
     /** При включённом чекбоксе заправка с баланса агрегатора не уменьшает чистую прибыль. */
     boolean excludeAggFuelFromProfit = true;
+    /** Показывать одометр и расчёт поездки при приёме оплаты. */
+    boolean tripCalcEnabled = true;
 
     double commissionPercent = 0; // старый режим
 
@@ -533,6 +535,11 @@ class Payment {
     String cardId = "";
     String currency = "KZT";
     double amount = 0;
+    /** Расчёт поездки: показание одометра, км, литры и стоимость топлива (0 — не считали). */
+    double odo = 0;
+    double tripKm = 0;
+    double fuelLiters = 0;
+    double fuelCost = 0;
     LinkedHashMap<Integer, Integer> denoms = new LinkedHashMap<>();
 }
 /** Оплата поездки Яндекс Про до удержаний. В доход смены не входит. */
@@ -540,6 +547,11 @@ class YandexTrip {
     String id = C.uid();
     long at = System.currentTimeMillis();
     double amount = 0;
+    /** Расчёт поездки: показание одометра, км, литры и стоимость топлива (0 — не считали). */
+    double odo = 0;
+    double tripKm = 0;
+    double fuelLiters = 0;
+    double fuelCost = 0;
 }
 
 /** Остановка смены: на каком одометре сошли с линии и на каком вернулись. */

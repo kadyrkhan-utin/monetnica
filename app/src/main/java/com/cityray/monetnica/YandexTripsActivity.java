@@ -62,6 +62,7 @@ public class YandexTripsActivity extends Activity {
         for (final YandexTrip trip : trips) {
             list.addView(Ui.divider(this));
             list.addView(Ui.row(this, Fmt.dateTime(trip.at), Fmt.money2(trip.amount)));
+            TripUi.addTrip(this, list, trip, st);
             LinearLayout actions = new LinearLayout(this);
             actions.setOrientation(LinearLayout.HORIZONTAL);
             actions.setGravity(Gravity.END);

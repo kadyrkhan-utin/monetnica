@@ -192,6 +192,11 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".SettingsTripsActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden|uiMode" />
+
+        <activity
             android:name=".SettingsGarageActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden|uiMode" />

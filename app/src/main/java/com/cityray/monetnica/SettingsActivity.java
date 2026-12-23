@@ -40,6 +40,7 @@ public class SettingsActivity extends Activity {
         tiles.add(tile("Банковские карты", "куда приходят деньги", SettingsMoneyActivity.class, "cards"));
         tiles.add(tile("Валюты кассы", "тенге, рубли, сомы", SettingsMoneyActivity.class, "currency"));
         tiles.add(tile("Касса", "номиналы или сдача", SettingsMoneyActivity.class, "cash"));
+        tiles.add(tile("Поездки", "одометр и топливо", SettingsTripsActivity.class, null));
         tiles.add(tile("Статьи расходов", "мойка, аренда, штраф", SettingsExpensesActivity.class, "expenses"));
         tiles.add(tile("Номиналы", "купюры и монеты", SettingsExpensesActivity.class, "denoms"));
         tiles.add(tile("Главная страница", "что видно на главной", SettingsLookActivity.class, "main"));

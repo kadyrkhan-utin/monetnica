@@ -476,11 +476,6 @@ public class MainActivity extends Activity {
         if (active != null && !active.paused) {
             addMainTile("Оплата от пассажира", Fmt.money(r.incomeByRecords),
                     v -> startActivity(new Intent(this, PayActivity.class)));
-            final Shift yandexShift = active;
-            addMainTile("Поездка Яндекс",
-                    Calc.yandexTripsCount(yandexShift) + " поз. · "
-                            + Fmt.money2(Calc.yandexTripsSum(yandexShift)),
-                    v -> YandexTripForm.addAmountOnly(this, store, yandexShift, this::render));
         }
         addMainTile("Расходы", active == null ? null : Fmt.money(r.expensesOther),
                 v -> startActivity(new Intent(this, QuickExpenseActivity.class)));

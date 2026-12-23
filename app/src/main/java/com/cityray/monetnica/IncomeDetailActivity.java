@@ -96,6 +96,8 @@ public class IncomeDetailActivity extends Activity {
                 c.addView(Ui.muted(this, sb.toString()));
             }
 
+            TripUi.addPayment(this, c, p, store.settings);
+
             LinearLayout actions = new LinearLayout(this);
             actions.setOrientation(LinearLayout.HORIZONTAL);
             actions.setGravity(android.view.Gravity.END);

@@ -62,5 +62,15 @@ public class PayActivity extends Activity {
             Ui.addButton(cc, b);
         }
         box.addView(cc);
+
+        if (!active.paused) {
+            LinearLayout yc = Ui.card(this);
+            yc.addView(Ui.h2(this, "На баланс " + store.settings.aggName));
+            yc.addView(Ui.muted(this, "Справочная поездка Яндекс Про: в доход и прибыль не входит."));
+            Button yandex = Ui.button(this, "Поездка Яндекс",
+                    v -> YandexTripForm.addAmountOnly(this, store, active, this::finish));
+            Ui.addButton(yc, yandex);
+            box.addView(yc);
+        }
     }
 }

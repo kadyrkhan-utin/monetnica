@@ -23,6 +23,7 @@ public class CardPayActivity extends Activity {
     private EditText dueField;
     private EditText gotField;
     private TextView diffView;
+    private TripCalcPanel tripPanel;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -70,6 +71,9 @@ public class CardPayActivity extends Activity {
         diffView = Ui.bigAccent(this, "");
         box.addView(diffView);
 
+        tripPanel = TripCalcPanel.addCard(this, box, store, shift,
+                () -> Fmt.parse(gotField.getText().toString()));
+
         TextWatcher w = new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {
             }
@@ -96,6 +100,7 @@ public class CardPayActivity extends Activity {
         double got = Fmt.parse(gotField.getText().toString());
         String text = Calc.cardDiffText(due, got);
         diffView.setText(text);
+        if (tripPanel != null) tripPanel.refresh();
         if (text.isEmpty()) return;
         diffView.setTextColor(Calc.cardDiff(due, got) < 0 ? Ui.dangerColor : Ui.accentColor);
     }
@@ -106,11 +111,13 @@ public class CardPayActivity extends Activity {
             Ui.toast(this, "Введите сумму, которая поступила");
             return;
         }
+        if (tripPanel != null && !tripPanel.validateForSave()) return;
         Payment p = new Payment();
         p.source = C.CARD;
         p.cardId = card.id;
         p.amount = got;
         p.at = System.currentTimeMillis();
+        if (tripPanel != null) tripPanel.applyTo(p);
         shift.addPayment(p);
         store.save();
         Widgets.refresh(this);

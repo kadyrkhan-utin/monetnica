@@ -314,6 +314,7 @@ public class ShiftDetailActivity extends Activity {
             String where = C.CASH.equals(p.source) ? "наличные" : cardName(p.cardId);
             c.addView(Ui.row(this, where, Fmt.money2(p.amount)));
             c.addView(Ui.muted(this, Fmt.dateTime(p.at)));
+            TripUi.addPayment(this, c, p, st);
         }
         if (shift.payments.isEmpty()) c.addView(Ui.muted(this, "Записей нет."));
         box.addView(c);

@@ -29,6 +29,7 @@ public class LogicTest {
         testStartMoney();
         testAggFuelProfit();
         testYandexTrips();
+        testTripCalc();
         testOffShiftExpense();
         testIncome();
         testJsonRoundTrip();
@@ -408,6 +409,91 @@ public class LogicTest {
         eq("разница начисления на баланс", 2400 - expectedNet, Calc.yandexNetDiff(s, st));
     }
 
+    private static void testTripCalc() {
+        Settings defaults = Store.defaults();
+        ok("расчёт поездки включён по умолчанию", defaults.tripCalcEnabled);
+
+        FuelType ft = new FuelType();
+        ft.id = "ft-petrol";
+        ft.name = "Бензин";
+        ArrayList<FuelType> types = new ArrayList<>();
+        types.add(ft);
+
+        FuelEntry a = new FuelEntry();
+        a.at = 1000;
+        a.fuelTypeId = ft.id;
+        a.odometer = 10000;
+        a.liters = 40;
+        a.amount = 10000;
+        a.full = true;
+        FuelEntry b = new FuelEntry();
+        b.at = 2000;
+        b.fuelTypeId = ft.id;
+        b.odometer = 10400;
+        b.liters = 30;
+        b.amount = 7500;
+        b.full = true;
+        FuelEntry c = new FuelEntry();
+        c.at = 3000;
+        c.fuelTypeId = ft.id;
+        c.odometer = 11000;
+        c.liters = 50;
+        c.amount = 13000;
+        c.full = true;
+        ArrayList<FuelEntry> fuel = new ArrayList<>();
+        fuel.add(a);
+        fuel.add(b);
+        fuel.add(c);
+
+        Calc.Cons cons = Calc.latestConsumption(fuel, types);
+        ok("последний полный участок найден", cons.valid);
+        eq("расход последнего полного участка", 50.0 / 600 * 100, cons.per100);
+        eq("стоимость километра последнего участка", 13000.0 / 600, cons.perKm);
+
+        Shift s = new Shift();
+        s.odoStart = 1000;
+        eq("первое показание от начала смены", 1000, Calc.previousOdometer(s));
+
+        Payment old = new Payment();
+        old.at = 1000;
+        old.odo = 1200;
+        s.payments.add(old);
+        YandexTrip yandex = new YandexTrip();
+        yandex.at = 2000;
+        yandex.odo = 1400;
+        s.yandexTrips.add(yandex);
+        Payment skipped = new Payment();
+        skipped.at = 3000;
+        skipped.odo = 0;
+        s.payments.add(skipped);
+        eq("предыдущее показание по всем оплатам", 1400, Calc.previousOdometer(s));
+
+        Calc.Trip trip = Calc.trip(s, 1500, 10000, fuel, types);
+        ok("новая заявка принята", trip.entered && trip.valid);
+        eq("километраж заявки", 100, trip.km);
+        ok("фактический расход топлива найден", trip.fuelKnown);
+        eq("литры на заявку", 100 * cons.per100 / 100, trip.fuelLiters);
+        eq("стоимость топлива на заявку", 100 * cons.perKm, trip.fuelCost);
+        eq("топливо на 1 км", cons.perKm, trip.fuelPerKm);
+        eq("пассажир заплатил за 1 км", 100, trip.paidPerKm);
+
+        Calc.Trip same = Calc.trip(s, 1400, 10000, fuel, types);
+        ok("равное показание разрешено", same.entered && same.valid);
+        eq("нулевой километраж", 0, same.km);
+        eq("при нулевом километраже цена за км не считается", 0, same.paidPerKm);
+
+        Calc.Trip lower = Calc.trip(s, 1300, 10000, fuel, types);
+        ok("меньшее показание отклонено", lower.entered && !lower.valid);
+
+        Calc.Trip noFuel = Calc.trip(s, 1500, 10000, new ArrayList<FuelEntry>(), types);
+        ok("без фактического топлива км считается", noFuel.entered && noFuel.valid);
+        ok("без фактического топлива блок топлива пуст", !noFuel.fuelKnown);
+        eq("без фактического топлива цена пассажира остаётся", 100, noFuel.paidPerKm);
+
+        Calc.Trip blank = Calc.trip(s, 0, 10000, fuel, types);
+        ok("без одометра расчёта нет", !blank.entered);
+    }
+
     private static void testOffShiftExpense() throws Exception {
         Settings st = new Settings();
         ArrayList<Shift> shifts = new ArrayList<>();
@@ -540,6 +626,7 @@ public class LogicTest {
         st.uiScale = 1.3f;
         st.orientation = "landscape";
         st.excludeAggFuelFromProfit = false;
+        st.tripCalcEnabled = false;
         st.notes.clear();
         st.notes.add(20000);
         st.notes.add(10000);
@@ -567,7 +654,20 @@ public class LogicTest {
         yt.id = "yt-1";
         yt.at = 123456789L;
         yt.amount = 4321.55;
+        yt.odo = 40123.5;
+        yt.tripKm = 12.5;
+        yt.fuelLiters = 1.25;
+        yt.fuelCost = 312.5;
         s.yandexTrips.add(yt);
+        Payment pay = new Payment();
+        pay.id = "p-1";
+        pay.at = 123456789L;
+        pay.amount = 777;
+        pay.odo = 40124.5;
+        pay.tripKm = 1.0;
+        pay.fuelLiters = 0.1;
+        pay.fuelCost = 20;
+        s.payments.add(pay);
 
         FuelEntry f = new FuelEntry();
         f.id = "f-1";
@@ -596,6 +696,7 @@ public class LogicTest {
         eq("масштаб сохранился", 1.3, d.settings.uiScale);
         eq("ориентация сохранилась", "landscape", d.settings.orientation);
         ok("настройка прибыли сохранилась", !d.settings.excludeAggFuelFromProfit);
+        ok("настройка расчёта поездки сохранилась", !d.settings.tripCalcEnabled);
         eq("купюры сохранились", 2, d.settings.notes.size());
         eq("парков", 1, d.settings.parks.size());
         eq("не выведено у парка", 1000, d.settings.parks.get(0).unwithdrawn);
@@ -611,6 +712,15 @@ public class LogicTest {
         eq("поездок Яндекс после чтения", 1, s2.yandexTrips.size());
         eq("сумма поездки после чтения", 4321.55, s2.yandexTrips.get(0).amount);
         ok("время поездки сохранилось", s2.yandexTrips.get(0).at == 123456789L);
+        eq("одометр поездки сохранился", 40123.5, s2.yandexTrips.get(0).odo);
+        eq("пробег поездки сохранился", 12.5, s2.yandexTrips.get(0).tripKm);
+        eq("литры поездки сохранились", 1.25, s2.yandexTrips.get(0).fuelLiters);
+        eq("топливо поездки сохранилось", 312.5, s2.yandexTrips.get(0).fuelCost);
+        eq("приход после чтения", 1, s2.payments.size());
+        eq("одометр прихода сохранился", 40124.5, s2.payments.get(0).odo);
+        eq("пробег прихода сохранился", 1.0, s2.payments.get(0).tripKm);
+        eq("литры прихода сохранились", 0.1, s2.payments.get(0).fuelLiters);
+        eq("топливо прихода сохранилось", 20, s2.payments.get(0).fuelCost);
         eq("парк сохранён", p.id, s2.parkId);
 
         Settings st2 = d.settings;

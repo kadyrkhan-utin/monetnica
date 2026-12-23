@@ -37,6 +37,8 @@ public class CashActivity extends Activity {
     private Payment editing;
     private String currency = "KZT";
     private LinearLayout box;
+    private TripCalcPanel tripPanel;
+    private double previewKzt;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -103,6 +105,10 @@ public class CashActivity extends Activity {
         currencyTotalView = Ui.muted(this, "");
         totalCard.addView(currencyTotalView);
         box.addView(totalCard);
+
+        tripPanel = (incomeMode && editing == null
+                && getIntent().getBooleanExtra("tripCalc", false))
+                ? TripCalcPanel.addCard(this, box, store, shift, () -> previewKzt) : null;
 
         final LinearLayout rowsCard = Ui.card(this);
         box.addView(rowsCard);
@@ -296,7 +302,9 @@ public class CashActivity extends Activity {
             Ui.toast(this, "Ничего не введено");
             return;
         }
+        if (tripPanel != null && !tripPanel.validateForSave()) return;
         p.amount = sum;
+        if (tripPanel != null) tripPanel.applyTo(p);
 
         if (editing != null) {
             // Правка существующей записи: заменяем состав и сумму, новую не заводим.
@@ -348,6 +356,8 @@ public class CashActivity extends Activity {
                 tv.setTextColor(count > 0 ? Ui.textColor : Ui.mutedColor);
             }
         }
+        previewKzt = total * store.settings.rate(currency);
+        if (tripPanel != null) tripPanel.refresh();
         if (totalView != null) totalView.setText(Fmt.num(total) + " " + store.settings.symbol(currency));
         if (currencyTotalView != null) {
             double kzt = total * store.settings.rate(currency);

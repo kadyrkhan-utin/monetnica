@@ -169,7 +169,8 @@ public class ShiftActivity extends Activity {
                 () -> startActivity(new Intent(this, CashActivity.class)
                         .putExtra("shiftId", shift.id)
                         .putExtra("mode", "income")
-                        .putExtra("part", "all")));
+                        .putExtra("part", "all")
+                        .putExtra("tripCalc", true)));
         int inRow = 1;
         for (final Card card : st.enabledCards()) {
             if (inRow == 2) {
@@ -179,14 +180,8 @@ public class ShiftActivity extends Activity {
                 inRow = 0;
             }
             addTile(row, card.name, Fmt.money(shift.cardIncomeFor(card.id)),
-                    () -> askAmount("Поступление на " + card.name, "Сумма, ₸", 0, sum -> {
-                        Payment p = new Payment();
-                        p.source = C.CARD;
-                        p.cardId = card.id;
-                        p.amount = sum;
-                        shift.addPayment(p);
-                        touch();
-                    }));
+                    () -> TripCardForm.card(this, store, shift,
+                            "Поступление на " + card.name, card.id, this::render));
             inRow++;
         }
         if (inRow == 2) {

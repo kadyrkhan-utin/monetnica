@@ -38,6 +38,8 @@ public class CashChangeActivity extends Activity {
     private LinearLayout kaspiCard;
     private Button noChangeButton;
     private boolean noChange;
+    private TripCalcPanel tripPanel;
+    private double previewKzt;
 
     private String currency = "KZT";
     private boolean settingKaspi;
@@ -189,6 +191,8 @@ public class CashChangeActivity extends Activity {
             settingKaspi = false;
         }
 
+        tripPanel = TripCalcPanel.addCard(this, box, store, shift, () -> previewKzt);
+
         // Кнопка внизу страницы: при клавиатуре уходит вверх вместе с полями (imePadding).
         Button save = Ui.button(this, "Записать приход", v -> save());
         Ui.addButton(box, save);
@@ -215,6 +219,8 @@ public class CashChangeActivity extends Activity {
         changeView.setText((need > 0 ? Fmt.num(need) : "0") + " " + sym);
         restView.setText("Остаток сдачи: " + (rest > 0 ? Fmt.num(rest) : "0") + " " + sym);
         netView.setText("Принято минус выдано: " + Fmt.num(Calc.cashNet(acc, giv)) + " " + sym);
+        previewKzt = Calc.cashNet(acc, giv) * store.settings.rate(currency);
+        if (tripPanel != null) tripPanel.refresh();
 
         if (!kaspiManual.contains(currency)) {
             settingKaspi = true;
@@ -255,11 +261,13 @@ public class CashChangeActivity extends Activity {
             Ui.toast(this, "Введите принятые номиналы");
             return;
         }
+        if (tripPanel != null && !tripPanel.validateForSave()) return;
         Payment p = new Payment();
         p.source = C.CASH;
         p.currency = currency;
         p.amount = net;
         p.at = System.currentTimeMillis();
+        if (tripPanel != null) tripPanel.applyTo(p);
         shift.addPayment(p);
         store.save();
         Widgets.refresh(this);

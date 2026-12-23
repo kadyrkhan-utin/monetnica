@@ -371,6 +371,7 @@ final class Store {
         o.put("aggSocial", s.aggSocial);
         o.put("aggWithdraw", s.aggWithdraw);
         o.put("excludeAggFuelFromProfit", s.excludeAggFuelFromProfit);
+        o.put("tripCalcEnabled", s.tripCalcEnabled);
         o.put("commissionPercent", s.commissionPercent);
         o.put("communityUrl", s.communityUrl);
         o.put("superPin", s.superPin);
@@ -514,6 +515,7 @@ final class Store {
         s.aggSocial = o.optDouble("aggSocial", s.aggSocial);
         s.aggWithdraw = o.optDouble("aggWithdraw", s.aggWithdraw);
         s.excludeAggFuelFromProfit = o.optBoolean("excludeAggFuelFromProfit", true);
+        s.tripCalcEnabled = o.optBoolean("tripCalcEnabled", true);
         s.commissionPercent = o.optDouble("commissionPercent", 0);
         s.communityUrl = o.optString("communityUrl", "");
         s.superPin = o.optString("superPin", "");
@@ -736,6 +738,10 @@ final class Store {
             to.put("id", t.id);
             to.put("at", t.at);
             to.put("amount", t.amount);
+            to.put("odo", t.odo);
+            to.put("tripKm", t.tripKm);
+            to.put("fuelLiters", t.fuelLiters);
+            to.put("fuelCost", t.fuelCost);
             yandexTrips.put(to);
         }
         o.put("yandexTrips", yandexTrips);
@@ -871,6 +877,10 @@ final class Store {
                 t.id = to.optString("id", t.id);
                 t.at = to.optLong("at", 0);
                 t.amount = to.optDouble("amount", 0);
+                t.odo = to.optDouble("odo", 0);
+                t.tripKm = to.optDouble("tripKm", 0);
+                t.fuelLiters = to.optDouble("fuelLiters", 0);
+                t.fuelCost = to.optDouble("fuelCost", 0);
                 s.yandexTrips.add(t);
             }
         }
@@ -981,6 +991,10 @@ final class Store {
             o.put("cardId", p.cardId);
             o.put("currency", p.currency);
             o.put("amount", p.amount);
+            o.put("odo", p.odo);
+            o.put("tripKm", p.tripKm);
+            o.put("fuelLiters", p.fuelLiters);
+            o.put("fuelCost", p.fuelCost);
             JSONObject d = new JSONObject();
             for (Integer k : p.denoms.keySet()) d.put(String.valueOf(k), p.denoms.get(k));
             o.put("denoms", d);
@@ -998,6 +1012,10 @@ final class Store {
         p.cardId = o.optString("cardId", "");
         p.currency = o.optString("currency", "KZT");
         p.amount = o.optDouble("amount", 0);
+        p.odo = o.optDouble("odo", 0);
+        p.tripKm = o.optDouble("tripKm", 0);
+        p.fuelLiters = o.optDouble("fuelLiters", 0);
+        p.fuelCost = o.optDouble("fuelCost", 0);
         JSONObject d = o.optJSONObject("denoms");
         if (d != null) {
             Iterator<String> it = d.keys();

@@ -701,6 +701,81 @@ final class Calc {
         return c;
     }
 
+    // ---------- расчёт поездки по одометру и фактическому топливу ----------
+
+    static final class Trip {
+        boolean entered;
+        boolean valid;
+        boolean fuelKnown;
+        double previousOdo;
+        double odo;
+        double km;
+        double fuelLiters;
+        double fuelCost;
+        double paidPerKm;
+        double fuelPerKm;
+    }
+
+    /** Последнее сохранённое показание одометра по любой оплате; иначе — начало смены. */
+    static double previousOdometer(Shift s) {
+        if (s == null) return 0;
+        long best = Long.MIN_VALUE;
+        double odo = 0;
+        boolean found = false;
+        for (Payment p : s.payments) {
+            if (p.odo > 0 && p.at > best) {
+                best = p.at;
+                odo = p.odo;
+                found = true;
+            }
+        }
+        for (YandexTrip t : s.yandexTrips) {
+            if (t.odo > 0 && t.at > best) {
+                best = t.at;
+                odo = t.odo;
+                found = true;
+            }
+        }
+        return found ? odo : s.odoStart;
+    }
+
+    /** Последний доступный фактический расход между двумя заправками «до полного». */
+    static Cons latestConsumption(List<FuelEntry> all, List<FuelType> fuels) {
+        Cons empty = new Cons();
+        if (all == null || fuels == null) return empty;
+        List<FuelEntry> sorted = sorted(all);
+        for (int i = sorted.size() - 1; i >= 0; i--) {
+            FuelEntry f = sorted.get(i);
+            if (!f.full) continue;
+            Cons c = forFill(all, fuels, f);
+            if (c.valid) return c;
+        }
+        return empty;
+    }
+
+    /** Расчёт заявки: один конечный одометр, фактический расход и цена километра. */
+    static Trip trip(Shift s, double odo, double amountKzt,
+                     List<FuelEntry> all, List<FuelType> fuels) {
+        Trip r = new Trip();
+        r.odo = odo;
+        r.previousOdo = previousOdometer(s);
+        r.entered = odo > 0;
+        if (!r.entered) return r;
+        r.valid = odo >= r.previousOdo;
+        if (!r.valid) return r;
+        r.km = odo - r.previousOdo;
+        if (r.km <= 0) return r;
+        r.paidPerKm = amountKzt / r.km;
+        Cons c = latestConsumption(all, fuels);
+        if (c.valid) {
+            r.fuelKnown = true;
+            r.fuelLiters = r.km * c.per100 / 100.0;
+            r.fuelCost = r.km * c.perKm;
+            r.fuelPerKm = c.perKm;
+        }
+        return r;
+    }
+
     /** Баки, по которым есть виды топлива в настройках. */
     static java.util.ArrayList<String> tanks(java.util.List<FuelType> fuels) {
         java.util.ArrayList<String> out = new java.util.ArrayList<>();

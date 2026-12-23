@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -27,6 +29,20 @@ final class YandexTripForm {
         body.addView(Ui.muted(a, "Оплата картой пассажира до удержаний, "
                 + "без чаевых и бонусов."));
 
+        final TripCalcPanel panel = TripCalcPanel.addPlain(a, body, store, shift,
+                () -> Fmt.parse(amount.getText().toString()));
+        amount.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            public void afterTextChanged(Editable s) {
+                if (panel != null) panel.refresh();
+            }
+        });
+
         final AlertDialog dialog = Ui.dialog(a)
                 .setTitle("Поездка Яндекс")
                 .setView(body)
@@ -39,7 +55,8 @@ final class YandexTripForm {
                 Ui.toast(a, "Введите сумму больше нуля");
                 return;
             }
-            saveTrip(store, shift, null, value, System.currentTimeMillis());
+            if (panel != null && !panel.validateForSave()) return;
+            saveTrip(store, shift, null, value, System.currentTimeMillis(), panel);
             dialog.dismiss();
             if (onDone != null) onDone.run();
         });
@@ -127,12 +144,18 @@ final class YandexTripForm {
 
     private static void saveTrip(Store store, Shift shift, YandexTrip trip,
                                  double amount, long at) {
+        saveTrip(store, shift, trip, amount, at, null);
+    }
+
+    private static void saveTrip(Store store, Shift shift, YandexTrip trip,
+                                 double amount, long at, TripCalcPanel panel) {
         if (trip == null) {
             trip = new YandexTrip();
             shift.yandexTrips.add(trip);
         }
         trip.amount = amount;
         trip.at = at;
+        if (panel != null) panel.applyTo(trip);
         shift.updatedAt = System.currentTimeMillis();
         store.save();
     }
